@@ -201,11 +201,15 @@ const ADMIN_ACCOUNTS = [
         barUser.textContent = `${currentAdmin.name} · ${currentAdmin.role}`;
         navLabel.textContent = currentAdmin.role;
         mobLabel.textContent = `Admin: ${currentAdmin.role}`;
+        document.getElementById('header-logout-btn').classList.remove('hidden');
+        document.getElementById('mobile-logout-btn').classList.remove('hidden');
       } else {
         bar.classList.add('hidden');
         barUser.textContent = '';
         navLabel.textContent = 'Acceso Admin';
         mobLabel.textContent = 'Acceso Admin';
+        document.getElementById('header-logout-btn').classList.add('hidden');
+        document.getElementById('mobile-logout-btn').classList.add('hidden');
       }
       updateAdminJustBadge();
       renderNews();
@@ -529,10 +533,21 @@ const ADMIN_ACCOUNTS = [
         showInfoToast(`Bienvenido(a), ${currentAdmin.name}`, `Sesión iniciada como ${currentAdmin.role}. Ya puedes publicar anuncios y fotos.`);
       });
 
-      document.getElementById('admin-logout-btn').addEventListener('click', async () => {
-        if (sb) await sb.auth.signOut();
+      const logoutConfirmModal = document.getElementById('logout-confirm-modal');
+      function openLogoutConfirm() {
+        document.getElementById('mobile-menu').classList.add('hidden');
+        document.getElementById('mobile-menu-btn').setAttribute('aria-expanded', 'false');
+        logoutConfirmModal.classList.remove('hidden');
+      }
+      document.getElementById('header-logout-btn').addEventListener('click', openLogoutConfirm);
+      document.getElementById('mobile-logout-btn').addEventListener('click', openLogoutConfirm);
+      document.getElementById('cancel-logout-btn').addEventListener('click', () => logoutConfirmModal.classList.add('hidden'));
+      logoutConfirmModal.addEventListener('click', (e) => { if (e.target === logoutConfirmModal) logoutConfirmModal.classList.add('hidden'); });
+      document.getElementById('confirm-logout-btn').addEventListener('click', async () => {
+        if (typeof sb !== 'undefined' && sb) await sb.auth.signOut();
         currentAdmin = null;
         saveState(STORAGE_KEYS.session, null);
+        logoutConfirmModal.classList.add('hidden');
         updateAdminUI();
         showInfoToast('Sesión cerrada', 'Los controles de publicación han sido bloqueados.');
       });
