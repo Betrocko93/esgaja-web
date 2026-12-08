@@ -47,7 +47,7 @@
             justificantes = jRows.map(r => ({
               id: r.id, folio: r.folio, matricula: r.matricula, alumno: r.alumno,
               grupo: r.grupo, tutor: r.tutor, fechaFalta: r.fecha_falta,
-              motivo: r.motivo, notas: r.notas, comprobante: r.comprobante_url || '', estado: r.estado
+              motivo: r.motivo, notas: r.notas, comprobante: r.comprobante_url || '', estado: r.estado, recibidoEl: r.created_at || ''
             }));
           }
         }
@@ -249,42 +249,93 @@ const ADMIN_ACCOUNTS = [
       `).join('');
     }
 
+    function formatReceivedDate(iso) {
+      if (!iso) return 'Reciente';
+      try {
+        const d = new Date(iso);
+        return d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      } catch (e) { return 'Reciente'; }
+    }
+
     function renderAdminJustificantes() {
       const list = document.getElementById('admin-just-list');
-      if (justificantes.length === 0) {
-        list.innerHTML = '<div class="text-center py-8 bg-slate-50 rounded-xl border border-slate-200 text-sm text-slate-500">No hay justificantes enviados por tutores todavía.</div>';
+      const total = justificantes.length;
+      const pending = justificantes.filter(j => j.estado === 'Pendiente').length;
+      const approved = justificantes.filter(j => j.estado === 'Aprobado').length;
+      const rejected = justificantes.filter(j => j.estado === 'Rechazado').length;
+
+      document.getElementById('just-stat-total').textContent = String(total);
+      document.getElementById('just-stat-pending').textContent = String(pending);
+      document.getElementById('just-stat-approved').textContent = String(approved);
+      document.getElementById('just-stat-rejected').textContent = String(rejected);
+
+      const q = (document.getElementById('admin-just-search')?.value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('admin-just-status-filter')?.value || 'Todos';
+
+      const filtered = justificantes.filter(j => {
+        const matchesStatus = statusFilter === 'Todos' || j.estado === statusFilter;
+        const matchesQuery = !q ||
+          (j.alumno || '').toLowerCase().includes(q) ||
+          (j.matricula || '').toLowerCase().includes(q) ||
+          (j.folio || '').toLowerCase().includes(q) ||
+          (j.tutor || '').toLowerCase().includes(q);
+        return matchesStatus && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="text-center py-8 bg-slate-50 rounded-xl border border-slate-200 text-sm text-slate-500">No hay justificantes que coincidan con tu búsqueda o filtro.</div>';
         return;
       }
-      list.innerHTML = justificantes.map(j => `
+
+      list.innerHTML = filtered.map(j => `
         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="text-xs font-bold text-teal-700">${j.folio}</span>
-              <span class="text-xs text-slate-400 mx-1.5">·</span>
-              <span class="text-xs font-semibold text-slate-800">${j.alumno} (${j.grupo})</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200">${j.folio}</span>
+              <span class="text-xs font-bold text-slate-900">${j.alumno} (${j.grupo})</span>
+              <span class="text-[11px] text-slate-400">· Recibido: ${formatReceivedDate(j.recibidoEl)}</span>
             </div>
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${JUST_STATUS_STYLES[j.estado] || 'bg-slate-100 text-slate-700'}">${j.estado}</span>
           </div>
-          <div class="text-xs text-slate-600 space-y-1">
-            <p><strong>Tutor verificado:</strong> ${j.tutor} · <strong>Matrícula:</strong> ${j.matricula}</p>
-            <p><strong>Fecha de falta:</strong> ${j.fechaFalta} · <strong>Motivo:</strong> ${j.motivo}</p>
-            <p>${j.notas}</p>
+          <div class="text-xs text-slate-600 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            <p><strong>Tutor verificado:</strong> ${j.tutor}</p>
+            <p><strong>Matrícula:</strong> ${j.matricula}</p>
+            <p><strong>Fecha de falta:</strong> ${j.fechaFalta}</p>
+            <p><strong>Motivo:</strong> ${j.motivo}</p>
           </div>
-          ${j.comprobante ? `<div class="rounded-lg overflow-hidden border border-slate-200 bg-white max-w-xs"><img src="${j.comprobante}" alt="Comprobante de ${j.folio}" class="w-full max-h-40 object-contain" /></div>` : ''}
-          ${j.estado === 'Pendiente' ? `
-            <div class="flex gap-2 pt-1">
-              <button type="button" data-just-action="Aprobado" data-just-id="${j.id}" class="just-action-btn px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Aprobar</button>
-              <button type="button" data-just-action="Rechazado" data-just-id="${j.id}" class="just-action-btn px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">Rechazar</button>
+          <p class="text-xs text-slate-700 bg-white p-2.5 rounded-lg border border-slate-200">${j.notas}</p>
+          ${j.comprobante ? `
+            <div class="flex items-center gap-3">
+              <button type="button" data-view-proof="${j.id}" class="view-proof-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-700 transition">
+                Ver comprobante adjunto
+              </button>
             </div>
           ` : ''}
+          <div class="flex flex-wrap gap-2 pt-1">
+            ${j.estado !== 'Aprobado' ? `<button type="button" data-just-action="Aprobado" data-just-id="${j.id}" class="just-action-btn px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Aprobar</button>` : ''}
+            ${j.estado !== 'Rechazado' ? `<button type="button" data-just-action="Rechazado" data-just-id="${j.id}" class="just-action-btn px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">Rechazar</button>` : ''}
+          </div>
         </div>
       `).join('');
+
+      list.querySelectorAll('.view-proof-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = justificantes.find(j => Number(j.id) === Number(btn.dataset.viewProof));
+          if (!item || !item.comprobante) return;
+          const img = document.getElementById('photo-modal-img');
+          img.src = item.comprobante;
+          img.alt = `Comprobante ${item.folio}`;
+          document.getElementById('photo-modal-title').textContent = `Comprobante — ${item.folio}`;
+          document.getElementById('photo-modal-desc').textContent = `${item.alumno} (${item.grupo}) · Falta: ${item.fechaFalta}`;
+          document.getElementById('photo-modal').classList.remove('hidden');
+        });
+      });
 
       list.querySelectorAll('.just-action-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
           const id = Number(btn.dataset.justId);
           const nextStatus = btn.dataset.justAction;
-          if (sb) {
+          if (typeof sb !== 'undefined' && sb) {
             const { error } = await sb.from('justificantes').update({ estado: nextStatus }).eq('id', id);
             if (error) {
               showInfoToast('Error al actualizar', 'No se pudo cambiar el estado en Supabase. Revisa los permisos UPDATE.');
@@ -292,7 +343,7 @@ const ADMIN_ACCOUNTS = [
             }
           }
           justificantes = justificantes.map(j => Number(j.id) === id ? { ...j, estado: nextStatus } : j);
-          if (!sb) saveState(STORAGE_KEYS.justificantes, justificantes);
+          if (typeof sb === 'undefined' || !sb) saveState(STORAGE_KEYS.justificantes, justificantes);
           updateAdminJustBadge();
           renderAdminJustificantes();
           showInfoToast(`Justificante ${nextStatus.toLowerCase()}`, 'El estado se actualizó correctamente.');
@@ -908,7 +959,8 @@ const ADMIN_ACCOUNTS = [
           motivo,
           notas,
           comprobante: pendingJustProofDataUrl || '',
-          estado: 'Pendiente'
+          estado: 'Pendiente',
+          recibidoEl: new Date().toISOString()
         };
         justificantes.unshift(entry);
         if (!sb) saveState(STORAGE_KEYS.justificantes, justificantes);
@@ -934,6 +986,29 @@ const ADMIN_ACCOUNTS = [
         adminJustModal.classList.remove('hidden');
       });
       document.getElementById('close-admin-just-modal').addEventListener('click', () => adminJustModal.classList.add('hidden'));
+      document.getElementById('admin-just-search').addEventListener('input', renderAdminJustificantes);
+      document.getElementById('admin-just-status-filter').addEventListener('change', renderAdminJustificantes);
+      document.getElementById('export-just-csv-btn').addEventListener('click', () => {
+        if (justificantes.length === 0) {
+          showInfoToast('Sin registros', 'No hay justificantes para descargar.');
+          return;
+        }
+        const headers = ['Folio', 'Recibido', 'Matricula', 'Alumno', 'Grupo', 'Tutor', 'FechaFalta', 'Motivo', 'Estado', 'Notas'];
+        const esc = v => '"' + String(v || '').replace(/"/g, '""') + '"';
+        const rows = justificantes.map(j => [
+          j.folio, formatReceivedDate(j.recibidoEl), j.matricula, j.alumno, j.grupo, j.tutor, j.fechaFalta, j.motivo, j.estado, j.notas
+        ].map(esc).join(','));
+        const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'registro_justificantes_esgaja.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
       adminJustModal.addEventListener('click', (e) => { if (e.target === adminJustModal) adminJustModal.classList.add('hidden'); });
 
       // Lightbox de fotos
