@@ -579,14 +579,55 @@
     </div>
   </div>
 
-  <!-- Modal Admin: Revisión de Justificantes -->
+  <!-- Modal Admin: Registro de Justificantes Recibidos -->
   <div id="admin-justificantes-modal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="admin-just-title">
-    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative border border-slate-200">
-      <button id="close-admin-just-modal" type="button" class="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" aria-label="Cerrar bandeja">
+    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative border border-slate-200">
+      <button id="close-admin-just-modal" type="button" class="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" aria-label="Cerrar registro">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
-      <h3 id="admin-just-title" class="text-lg font-bold text-slate-900 mb-1">Bandeja de Justificantes</h3>
-      <p class="text-xs text-slate-500 mb-4">Solicitudes enviadas por madres, padres y tutores verificados.</p>
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pr-8 mb-5">
+        <div>
+          <h3 id="admin-just-title" class="text-xl font-bold text-slate-900">Registro de Justificantes Recibidos</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Verifica, filtra y valida las solicitudes enviadas por madres, padres y tutores.</p>
+        </div>
+        <button id="export-just-csv-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shrink-0">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          Descargar registro (CSV)
+        </button>
+      </div>
+
+      <!-- Resumen de contadores -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">Total recibidos</p>
+          <p id="just-stat-total" class="text-xl font-extrabold text-slate-900 mt-0.5">0</p>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+          <p class="text-[11px] font-semibold text-amber-800 uppercase">Pendientes</p>
+          <p id="just-stat-pending" class="text-xl font-extrabold text-amber-900 mt-0.5">0</p>
+        </div>
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+          <p class="text-[11px] font-semibold text-emerald-800 uppercase">Aprobados</p>
+          <p id="just-stat-approved" class="text-xl font-extrabold text-emerald-900 mt-0.5">0</p>
+        </div>
+        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+          <p class="text-[11px] font-semibold text-rose-800 uppercase">Rechazados</p>
+          <p id="just-stat-rejected" class="text-xl font-extrabold text-rose-900 mt-0.5">0</p>
+        </div>
+      </div>
+
+      <!-- Búsqueda y Filtros -->
+      <div class="flex flex-col sm:flex-row gap-2.5 mb-4">
+        <input id="admin-just-search" type="search" placeholder="Buscar por alumno, matrícula o folio..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        <select id="admin-just-status-filter" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+          <option value="Todos">Todos los estados</option>
+          <option value="Pendiente">Pendientes</option>
+          <option value="Aprobado">Aprobados</option>
+          <option value="Rechazado">Rechazados</option>
+        </select>
+      </div>
+
       <div id="admin-just-list" class="space-y-3"></div>
     </div>
   </div>
