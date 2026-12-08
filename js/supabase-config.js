@@ -5,5 +5,5 @@
 
 window.ESGAJA_SUPABASE = {
   url: 'https://btxxzaokpuchipxbfwfb.supabase.co',
-  anonKey: 'sb_publishable_L0V_wVIwzSQcJd8zbOOUpQ_TcTR25gz'
+  anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ0eHh6YW9rcHVjaGlweGJmd2ZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MzE3ODQsImV4cCI6MjExMjMwNzc4NH0.T9gGdsg_I0FttG3CxJ-bgTBoDqZFJe7QWiJaTFmTqjc'
 };
