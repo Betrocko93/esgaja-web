@@ -311,10 +311,12 @@ const ADMIN_ACCOUNTS = [
               </button>
             </div>
           ` : ''}
-          <div class="flex flex-wrap gap-2 pt-1">
-            ${j.estado !== 'Aprobado' ? `<button type="button" data-just-action="Aprobado" data-just-id="${j.id}" class="just-action-btn px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Aprobar</button>` : ''}
-            ${j.estado !== 'Rechazado' ? `<button type="button" data-just-action="Rechazado" data-just-id="${j.id}" class="just-action-btn px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">Rechazar</button>` : ''}
-          </div>
+          ${j.estado === 'Pendiente' ? `
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" data-just-action="Aprobado" data-just-id="${j.id}" class="just-action-btn px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Aprobar</button>
+              <button type="button" data-just-action="Rechazado" data-just-id="${j.id}" class="just-action-btn px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">Rechazar</button>
+            </div>
+          ` : ''}
         </div>
       `).join('');
 
