@@ -281,11 +281,18 @@ const ADMIN_ACCOUNTS = [
       `).join('');
 
       list.querySelectorAll('.just-action-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           const id = Number(btn.dataset.justId);
           const nextStatus = btn.dataset.justAction;
-          justificantes = justificantes.map(j => j.id === id ? { ...j, estado: nextStatus } : j);
-          saveState(STORAGE_KEYS.justificantes, justificantes);
+          if (sb) {
+            const { error } = await sb.from('justificantes').update({ estado: nextStatus }).eq('id', id);
+            if (error) {
+              showInfoToast('Error al actualizar', 'No se pudo cambiar el estado en Supabase. Revisa los permisos UPDATE.');
+              return;
+            }
+          }
+          justificantes = justificantes.map(j => Number(j.id) === id ? { ...j, estado: nextStatus } : j);
+          if (!sb) saveState(STORAGE_KEYS.justificantes, justificantes);
           updateAdminJustBadge();
           renderAdminJustificantes();
           showInfoToast(`Justificante ${nextStatus.toLowerCase()}`, 'El estado se actualizó correctamente.');
@@ -358,9 +365,17 @@ const ADMIN_ACCOUNTS = [
       });
 
       grid.querySelectorAll('.del-news-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          customNews = customNews.filter(n => String(n.id) !== String(btn.dataset.delNews));
-          saveState(STORAGE_KEYS.customNews, customNews);
+        btn.addEventListener('click', async () => {
+          const id = Number(btn.dataset.delNews);
+          if (sb) {
+            const { error } = await sb.from('noticias').delete().eq('id', id);
+            if (error) {
+              showInfoToast('Error al eliminar', 'No se pudo eliminar el aviso en Supabase.');
+              return;
+            }
+          }
+          customNews = customNews.filter(n => Number(n.id) !== id);
+          if (!sb) saveState(STORAGE_KEYS.customNews, customNews);
           renderNews();
           showInfoToast('Publicación eliminada', 'El aviso fue retirado de la página.');
         });
@@ -403,9 +418,17 @@ const ADMIN_ACCOUNTS = [
       });
 
       grid.querySelectorAll('.del-photo-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          customPhotos = customPhotos.filter(p => String(p.id) !== String(btn.dataset.delPhoto));
-          saveState(STORAGE_KEYS.customPhotos, customPhotos);
+        btn.addEventListener('click', async () => {
+          const id = Number(btn.dataset.delPhoto);
+          if (sb) {
+            const { error } = await sb.from('fotos').delete().eq('id', id);
+            if (error) {
+              showInfoToast('Error al eliminar', 'No se pudo eliminar la fotografía en Supabase.');
+              return;
+            }
+          }
+          customPhotos = customPhotos.filter(p => Number(p.id) !== id);
+          if (!sb) saveState(STORAGE_KEYS.customPhotos, customPhotos);
           renderPhotos();
           showInfoToast('Fotografía eliminada', 'La imagen fue retirada de la galería.');
         });
@@ -904,8 +927,9 @@ const ADMIN_ACCOUNTS = [
 
       // Bandeja Admin de Justificantes
       const adminJustModal = document.getElementById('admin-justificantes-modal');
-      document.getElementById('open-admin-justificantes-btn').addEventListener('click', () => {
+      document.getElementById('open-admin-justificantes-btn').addEventListener('click', async () => {
         if (!currentAdmin) return openAdminAction();
+        if (sb) await syncFromSupabase();
         renderAdminJustificantes();
         adminJustModal.classList.remove('hidden');
       });
