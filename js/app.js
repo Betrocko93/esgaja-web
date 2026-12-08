@@ -63,6 +63,115 @@ const ADMIN_ACCOUNTS = [
       { email: 'control.escolar@esgaja.edu.mx', pass: 'Ctrl2026!', name: 'Lic. Roberto Salinas', role: 'Control Escolar' }
     ];
 
+    const TEACHERS_BY_GROUP = {
+      '1° E': [
+        'ESPAÑOL: PROFRA. MA. GUADALUPE MORALES',
+        'MATEMÁTICAS: PROFRA. NADIA TORRES',
+        'CIENCIAS: PROFRA. ANA LAURA GUERRERO',
+        'HISTORIA: PROFRA. M. DE LOURDES RODRIGUEZ',
+        'INGLÉS: PROFRA. ELSA ANTONIELA RAMIREZ',
+        'EDUC. FÍSICA: PROFR. LUIS LARO ALANIS',
+        'ARTES: PROFRA. ANDREA CAB PEÑA',
+        'F.C.E.: PROFRA. LYLIA BARRERA',
+        'TALLER: PROFRA. MARIANELA PEÑA GARZA'
+      ],
+      '2° A': [
+        'ESPAÑOL: PROFR. EDIEL HINOJOSA',
+        'MATEMÁTICAS: PROFRA. ERIKA CUELLAR',
+        'CIENCIAS: PROFRA. ANA LAURA GUERRERO',
+        'HISTORIA: PROFRA. MARIBEL VAZQUEZ',
+        'INGLÉS: PROFRA. GABRIELA RAMIREZ',
+        'EDUC. FÍSICA: PROFR. LUIS LARO ALANIS',
+        'ARTES: PROFRA. ANDREA CAB',
+        'F.C.E.: PROFRA. LETICIA GARCIA',
+        'TECNOLOGÍA: PROFR. CESAR A. BARRERA'
+      ],
+      '2° B': [
+        'ESPAÑOL: PROFR. EDIEL HINOJOSA',
+        'MATEMÁTICAS: PROFRA. ERIKA CUELLAR',
+        'CIENCIAS: PROFRA. ANA LAURA GUERRERO',
+        'HISTORIA: PROFR. ALDO MENA',
+        'INGLÉS: PROFRA. GABRIELA RAMIREZ',
+        'EDUC. FÍSICA: PROFR. LUIS LAURO ALANIS',
+        'ARTES: PROFRA. ANDREA CAB',
+        'F.C.E.: PROFRA. LETICIA GARCIA',
+        'TECNOLOGÍA: PROFR. JORGE GARCIA MTZ.'
+      ],
+      '2° C': [
+        'ESPAÑOL: PROFR. EDIEL HINOJOSA',
+        'MATEMÁTICAS: PROFRA. ERIKA CUELLAR',
+        'CIENCIAS: PROFRA. VICTOR HERNANDEZ',
+        'HISTORIA: PROFRA. ALDO MENA',
+        'INGLÉS: PROFRA. GABRIELA RAMIREZ',
+        'EDUC. FÍSICA: PROFR. LUIS LARO ALANIS',
+        'ARTES: PROFRA. ANDREA CAB',
+        'F.C.E.: PROFRA. LETICIA GARCIA',
+        'TECNOLOGÍA: PROFRA. SAADIA MARTINEZ J'
+      ],
+      '2° D': [
+        'ESPAÑOL: PROFR. EDIEL HINOJOSA',
+        'MATEMÁTICAS: PROFRA. ERIKA CUELLAR',
+        'CIENCIAS: PROFRA. VICTOR HERNANDEZ',
+        'HISTORIA: PROFRA. ALDO MENA',
+        'INGLÉS: PROFRA. GABRIELA RAMIREZ',
+        'EDUC. FÍSICA: PROFR. LUIS LARO ALANIS',
+        'ARTES: PROFRA. ANDREA CAB',
+        'F.C.E.: PROFRA. LETICIA GARCIA',
+        'TECNOLOGÍA: MARIANELA PEÑA'
+      ],
+      '3° F': [
+        'ESPAÑOL: PROFRA. ROSA LINDA CHAPA',
+        'MATEMÁTICAS: PROFR. JUAN ABDON RDZ.',
+        'CIENCIAS: PROFR. MARVIN VENTURA',
+        'HISTORIA: PROFRA. KATIA BARRERA',
+        'INGLÉS: PROFRA. GABRIELA RAMIREZ',
+        'EDUC. FÍSICA: PROFR. NORBERTO GARCIA',
+        'ARTES: PROFRA. ANDREA CAB',
+        'F.C.E.: PROFRA. ANTONIA ELIZONDO',
+        'TALLER: PROFR. CESAR A. BARRERA'
+      ]
+    };
+
+    const DEFAULT_SUBJECTS = [
+      'ESPAÑOL', 'MATEMÁTICAS', 'CIENCIAS', 'HISTORIA',
+      'INGLÉS', 'EDUC. FÍSICA', 'ARTES', 'F.C.E.', 'TECNOLOGÍA / TALLER'
+    ];
+
+    function calcDaysInclusive(startStr, endStr) {
+      if (!startStr) return 1;
+      const s = new Date(startStr + 'T00:00:00');
+      const e = endStr ? new Date(endStr + 'T00:00:00') : s;
+      if (isNaN(s.getTime()) || isNaN(e.getTime()) || e < s) return 1;
+      return Math.round((e - s) / 86400000) + 1;
+    }
+
+    function formatLongSpanishDate(dateStr) {
+      const months = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+      const d = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
+      if (isNaN(d.getTime())) return dateStr || '';
+      return `${d.getDate()} de ${months[d.getMonth()]} de ${d.getFullYear()}`;
+    }
+
+    function parseSpecialMeta(j) {
+      const m = (j.notas || '').match(/^\[Del (\d{4}-\d{2}-\d{2}) al (\d{4}-\d{2}-\d{2}) · (\d+) días(?: · Justificante Especial)?\]\s*/);
+      if (m) {
+        return {
+          fechaInicio: m[1],
+          fechaFin: m[2],
+          dias: Number(m[3]),
+          esEspecial: Number(m[3]) >= 3,
+          notasLimpias: (j.notas || '').slice(m[0].length)
+        };
+      }
+      return {
+        fechaInicio: j.fechaFalta,
+        fechaFin: j.fechaFin || j.fechaFalta,
+        dias: j.dias || 1,
+        esEspecial: (j.dias || 1) >= 3,
+        notasLimpias: j.notas || ''
+      };
+    }
+
     const PARENT_ACCOUNTS = [
       { matricula: 'ALUM-101', pin: 'TUTOR-4821', tutor: 'Sra. Patricia Mendoza', alumno: 'Sofía Hernández Mendoza', grupo: '1° A' },
       { matricula: 'ALUM-204', pin: 'TUTOR-7390', tutor: 'Sr. Carlos Ramírez', alumno: 'Diego Ramírez López', grupo: '2° B' },
@@ -249,6 +358,60 @@ const ADMIN_ACCOUNTS = [
       `).join('');
     }
 
+    function buildOficioHTML(j) {
+      const meta = parseSpecialMeta(j);
+      const todayStr = formatLongSpanishDate(new Date().toISOString().slice(0, 10)).toLowerCase();
+      const inicioStr = formatLongSpanishDate(meta.fechaInicio);
+      const finStr = formatLongSpanishDate(meta.fechaFin);
+      const motivoText = (meta.notasLimpias || j.motivo || '').trim();
+      const teachers = TEACHERS_BY_GROUP[j.grupo] || DEFAULT_SUBJECTS.map(m => `${m}:`);
+
+      return `
+        <div class="oficio-page p-6 sm:p-8 border border-slate-300 rounded-xl bg-white text-slate-900 font-serif">
+          <div class="text-right text-xs sm:text-sm font-bold leading-snug">
+            <p>ASUNTO: JUSTIFICANTE</p>
+            <p>DIRECCION: PLANTEL</p>
+          </div>
+          <p class="text-right text-xs sm:text-sm mt-4 mb-8">Ciudad Miguel Alemán, Tamaulipas, a ${todayStr}.</p>
+          <p class="text-xs sm:text-sm font-bold mb-6">A QUIEN CORRESPONDA:</p>
+          <p class="text-xs sm:text-sm leading-relaxed text-justify mb-4 indent-8">
+            Informamos a Ud. que el alumno (a) <strong>${j.alumno.toUpperCase()}</strong>, del <strong>${j.grupo}</strong> no asistirá a clases del <strong>${inicioStr}</strong> al <strong>${finStr}</strong> por motivo de ${motivoText}.
+          </p>
+          <p class="text-xs sm:text-sm leading-relaxed text-justify mb-4 indent-8">
+            Lo hacemos de su conocimiento con la finalidad de que se le justifiquen las faltas y se le reciban los trabajos de estas fechas a su regreso.
+          </p>
+          <p class="text-xs sm:text-sm leading-relaxed text-justify mb-10 indent-8">
+            Seguros de que darán cumplimiento a lo antes solicitado, reconocemos en Ustedes su entrega y dedicación en bien de la Educación.
+          </p>
+          <div class="text-center text-xs sm:text-sm font-bold space-y-4 mt-8">
+            <p class="tracking-[0.25em]">ATENTAMENTE</p>
+            <p>LA EDUCACION NUESTRO AFAN, NUESTRA META LA EXCELENCIA</p>
+            <p class="pt-4">SUBDIRECTORA DE LA ESCUELA</p>
+            <p class="pt-4">MTRA. OMELDA GUADALUPE BARRERA BARRERA</p>
+          </div>
+          <p class="text-[11px] mt-8">Folio: ${j.folio}</p>
+        </div>
+
+        <div class="oficio-page p-6 sm:p-8 border border-slate-300 rounded-xl bg-white text-slate-900 font-sans">
+          <h4 class="text-center text-sm font-bold uppercase mb-6">QUE ATIENDEN EN ${j.grupo}</h4>
+          <div class="space-y-4">
+            ${teachers.map(t => `
+              <div class="flex items-end justify-between gap-4 text-xs sm:text-sm">
+                <span class="font-bold uppercase">${t}</span>
+                <span class="flex-1 max-w-[210px] border-b border-slate-800 h-4"></span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function openOficioModal(j) {
+      document.getElementById('oficio-preview-content').innerHTML = buildOficioHTML(j);
+      document.getElementById('oficio-modal').classList.remove('hidden');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
     function formatReceivedDate(iso) {
       if (!iso) return 'Reciente';
       try {
@@ -287,12 +450,15 @@ const ADMIN_ACCOUNTS = [
         return;
       }
 
-      list.innerHTML = filtered.map(j => `
+      list.innerHTML = filtered.map(j => {
+        const meta = parseSpecialMeta(j);
+        return `
         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200">${j.folio}</span>
               <span class="text-xs font-bold text-slate-900">${j.alumno} (${j.grupo})</span>
+              ${meta.esEspecial ? `<span class="text-[11px] font-bold text-indigo-800 bg-indigo-100 px-2 py-0.5 rounded-full border border-indigo-200">Especial (${meta.dias} días)</span>` : ''}
               <span class="text-[11px] text-slate-400">· Recibido: ${formatReceivedDate(j.recibidoEl)}</span>
             </div>
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${JUST_STATUS_STYLES[j.estado] || 'bg-slate-100 text-slate-700'}">${j.estado}</span>
@@ -300,10 +466,10 @@ const ADMIN_ACCOUNTS = [
           <div class="text-xs text-slate-600 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
             <p><strong>Tutor verificado:</strong> ${j.tutor}</p>
             <p><strong>Matrícula:</strong> ${j.matricula}</p>
-            <p><strong>Fecha de falta:</strong> ${j.fechaFalta}</p>
+            <p><strong>Fecha(s) de falta:</strong> ${meta.dias > 1 ? `Del ${meta.fechaInicio} al ${meta.fechaFin} (${meta.dias} días)` : meta.fechaInicio}</p>
             <p><strong>Motivo:</strong> ${j.motivo}</p>
           </div>
-          <p class="text-xs text-slate-700 bg-white p-2.5 rounded-lg border border-slate-200">${j.notas}</p>
+          <p class="text-xs text-slate-700 bg-white p-2.5 rounded-lg border border-slate-200">${meta.notasLimpias}</p>
           ${j.comprobante ? `
             <div class="flex items-center gap-3">
               <button type="button" data-view-proof="${j.id}" class="view-proof-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-700 transition">
@@ -311,14 +477,19 @@ const ADMIN_ACCOUNTS = [
               </button>
             </div>
           ` : ''}
-          ${j.estado === 'Pendiente' ? `
-            <div class="flex flex-wrap gap-2 pt-1">
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            ${j.estado === 'Pendiente' ? `
               <button type="button" data-just-action="Aprobado" data-just-id="${j.id}" class="just-action-btn px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Aprobar</button>
               <button type="button" data-just-action="Rechazado" data-just-id="${j.id}" class="just-action-btn px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">Rechazar</button>
-            </div>
-          ` : ''}
+            ` : ''}
+            ${meta.esEspecial ? `
+              <button type="button" data-open-oficio="${j.id}" class="open-oficio-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                Generar Oficio y Lista de Firmas
+              </button>
+            ` : ''}
+          </div>
         </div>
-      `).join('');
+      `;}).join('');
 
       list.querySelectorAll('.view-proof-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -330,6 +501,13 @@ const ADMIN_ACCOUNTS = [
           document.getElementById('photo-modal-title').textContent = `Comprobante — ${item.folio}`;
           document.getElementById('photo-modal-desc').textContent = `${item.alumno} (${item.grupo}) · Falta: ${item.fechaFalta}`;
           document.getElementById('photo-modal').classList.remove('hidden');
+        });
+      });
+
+      list.querySelectorAll('.open-oficio-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = justificantes.find(j => Number(j.id) === Number(btn.dataset.openOficio));
+          if (item) openOficioModal(item);
         });
       });
 
@@ -923,12 +1101,34 @@ const ADMIN_ACCOUNTS = [
         reader.readAsDataURL(file);
       });
 
+      function updateSpecialBanner() {
+        const start = document.getElementById('just-date-input').value;
+        const end = document.getElementById('just-end-date-input').value || start;
+        const days = calcDaysInclusive(start, end);
+        const banner = document.getElementById('just-special-banner');
+        document.getElementById('just-days-count').textContent = String(days);
+        banner.classList.toggle('hidden', days < 3);
+      }
+      document.getElementById('just-date-input').addEventListener('change', () => {
+        const start = document.getElementById('just-date-input').value;
+        const endInput = document.getElementById('just-end-date-input');
+        if (!endInput.value || endInput.value < start) endInput.value = start;
+        endInput.min = start;
+        updateSpecialBanner();
+      });
+      document.getElementById('just-end-date-input').addEventListener('change', updateSpecialBanner);
+
       document.getElementById('justificante-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!verifiedParent) return showJustStep('verify');
         const fechaFalta = document.getElementById('just-date-input').value;
         const motivo = document.getElementById('just-reason-input').value;
-        const notas = document.getElementById('just-notes-input').value.trim();
+        const fechaFin = document.getElementById('just-end-date-input').value || fechaFalta;
+        const dias = calcDaysInclusive(fechaFalta, fechaFin);
+        const rawNotas = document.getElementById('just-notes-input').value.trim();
+        const notas = dias >= 3
+          ? `[Del ${fechaFalta} al ${fechaFin} · ${dias} días · Justificante Especial] ${rawNotas}`
+          : (dias > 1 ? `[Del ${fechaFalta} al ${fechaFin} · ${dias} días] ${rawNotas}` : rawNotas);
         let folio = `JUS-2026-${String(Math.floor(1000 + Math.random() * 9000))}`;
 
         if (sb) {
@@ -988,6 +1188,31 @@ const ADMIN_ACCOUNTS = [
         adminJustModal.classList.remove('hidden');
       });
       document.getElementById('close-admin-just-modal').addEventListener('click', () => adminJustModal.classList.add('hidden'));
+
+      const oficioModal = document.getElementById('oficio-modal');
+      document.getElementById('close-oficio-modal').addEventListener('click', () => oficioModal.classList.add('hidden'));
+      oficioModal.addEventListener('click', (e) => { if (e.target === oficioModal) oficioModal.classList.add('hidden'); });
+      document.getElementById('print-oficio-btn').addEventListener('click', () => {
+        const html = document.getElementById('oficio-preview-content').innerHTML;
+        const w = window.open('', '_blank', 'width=850,height=900');
+        if (!w) { showInfoToast('Bloqueo de ventana', 'Permite ventanas emergentes para imprimir o guardar el oficio en PDF.'); return; }
+        w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Oficio de Justificante Especial</title><style>
+          body { font-family: Arial, sans-serif; color: #111; margin: 0; padding: 24px; }
+          .oficio-page { page-break-after: always; padding: 24px 32px; max-width: 720px; margin: 0 auto 24px; }
+          .oficio-page:last-child { page-break-after: auto; }
+          .font-serif { font-family: Georgia, "Times New Roman", serif; }
+          .text-right { text-align: right; } .text-center { text-align: center; } .text-justify { text-align: justify; }
+          .font-bold { font-weight: bold; } .uppercase { text-transform: uppercase; }
+          .indent-8 { text-indent: 32px; } .leading-relaxed { line-height: 1.65; }
+          .mb-4 { margin-bottom: 14px; } .mb-6 { margin-bottom: 22px; } .mb-8 { margin-bottom: 28px; } .mb-10 { margin-bottom: 36px; }
+          .mt-4 { margin-top: 14px; } .mt-8 { margin-top: 28px; } .pt-4 { padding-top: 14px; }
+          .space-y-4 > * + * { margin-top: 16px; }
+          .flex { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+          .flex-1 { flex: 1; max-width: 220px; border-bottom: 1px solid #111; height: 16px; }
+          @media print { .oficio-page { border: none !important; margin: 0 auto; } }
+        </style></head><body>${html}<script>window.onload=function(){window.print();};<\/script></body></html>`);
+        w.document.close();
+      });
       document.getElementById('admin-just-search').addEventListener('input', renderAdminJustificantes);
       document.getElementById('admin-just-status-filter').addEventListener('change', renderAdminJustificantes);
       document.getElementById('export-just-csv-btn').addEventListener('click', () => {
