@@ -4,6 +4,6 @@
 // 3. Pégales aquí abajo (entre las comillas)
 
 window.ESGAJA_SUPABASE = {
-  url: 'https://btxxzaokpuchipxbfwfb.supabase.co/rest/v1/',
+  url: 'https://btxxzaokpuchipxbfwfb.supabase.co',
   anonKey: 'sb_publishable_L0V_wVIwzSQcJd8zbOOUpQ_TcTR25gz'
 };
