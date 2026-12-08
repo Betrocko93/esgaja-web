@@ -1,0 +1,8 @@
+/* Estilos base complementarios - Escuela Secundaria General "Adalberto J. Argüelles" */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
