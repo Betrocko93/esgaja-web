@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=20261208" />
+  <link rel="stylesheet" href="css/styles.css?v=20261209" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script>
@@ -233,6 +233,21 @@
     </div>
 
     <div id="news-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+
+    <!-- Feed oficial de Facebook (Page Plugin) -->
+    <div id="facebook-feed-section" class="mt-10 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Redes Sociales</span>
+          <h3 class="text-xl font-bold text-slate-900 mt-0.5">Publicaciones en Facebook</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Actividad reciente directamente desde la página oficial de Facebook de la escuela.</p>
+        </div>
+        <a id="facebook-direct-link" href="https://www.facebook.com" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition shrink-0">
+          Ir a Facebook
+        </a>
+      </div>
+      <div id="facebook-embed-container" class="flex justify-center"></div>
+    </div>
   </section>
 
   <!-- Galería de Fotos -->
@@ -365,6 +380,10 @@
           </button>
           <button type="button" data-fill-email="control.escolar@esgaja.edu.mx" data-fill-pass="Ctrl2026!" class="quick-fill-btn w-full flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200 text-left transition">
             <span><strong class="text-slate-800">Control Escolar</strong> · control.escolar@esgaja.edu.mx</span>
+            <span class="text-blue-600 font-semibold">Usar</span>
+          </button>
+          <button type="button" data-fill-email="secretaria@esgaja.edu.mx" data-fill-pass="Sec2026!" class="quick-fill-btn w-full flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200 text-left transition">
+            <span><strong class="text-slate-800">Secretarios</strong> · secretaria@esgaja.edu.mx</span>
             <span class="text-blue-600 font-semibold">Usar</span>
           </button>
         </div>
@@ -691,7 +710,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/supabase-config.js?v=20261208"></script>
-  <script src="js/app.js?v=20261208"></script>
+  <script src="js/supabase-config.js?v=20261209"></script>
+  <script src="js/app.js?v=20261209"></script>
 </body>
 </html>
