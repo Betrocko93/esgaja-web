@@ -204,14 +204,7 @@ const ADMIN_ACCOUNTS = [
       students: 'esgaja_students_v1'
     };
 
-    const DEFAULT_STUDENTS = PARENT_ACCOUNTS.map(p => ({
-      matricula: p.matricula,
-      codigo_tutor: p.pin,
-      tutor_nombre: p.tutor,
-      alumno_nombre: p.alumno,
-      grupo: p.grupo,
-      activo: true
-    }));
+    const DEFAULT_STUDENTS = [];
 
     const DEFAULT_NEWS = [
       {
