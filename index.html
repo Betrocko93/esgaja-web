@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=20261209" />
+  <link rel="stylesheet" href="css/styles.css?v=20261209-2-2-2-2" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script>
@@ -119,6 +119,10 @@
           <i data-lucide="file-check" class="w-3.5 h-3.5"></i>
           <span>Justificantes</span>
           <span id="admin-just-count" class="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-bold">0</span>
+        </button>
+        <button id="open-admin-alumnos-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+          <i data-lucide="users" class="w-3.5 h-3.5"></i>
+          <span>Alumnos (Altas / Bajas)</span>
         </button>
 
       </div>
@@ -645,6 +649,118 @@
     </div>
   </div>
 
+  <!-- Modal Admin: Gestión de Alumnos (Altas y Bajas) -->
+  <div id="admin-alumnos-modal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="admin-alum-title">
+    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative border border-slate-200">
+      <button id="close-admin-alum-modal" type="button" class="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" aria-label="Cerrar gestión de alumnos">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pr-8 mb-5">
+        <div>
+          <h3 id="admin-alum-title" class="text-xl font-bold text-slate-900">Gestión de Alumnos (Altas y Bajas)</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Registra alumnos de nuevo ingreso o da de baja a quienes ya no cursan en el plantel.</p>
+        </div>
+        <button id="export-alumnos-csv-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shrink-0">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          Descargar padrón (CSV)
+        </button>
+      </div>
+
+      <!-- Contadores -->
+      <div class="grid grid-cols-3 gap-3 mb-5">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">Total registrados</p>
+          <p id="alum-stat-total" class="text-xl font-extrabold text-slate-900 mt-0.5">0</p>
+        </div>
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+          <p class="text-[11px] font-semibold text-emerald-800 uppercase">Activos</p>
+          <p id="alum-stat-active" class="text-xl font-extrabold text-emerald-900 mt-0.5">0</p>
+        </div>
+        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+          <p class="text-[11px] font-semibold text-rose-800 uppercase">Dados de baja</p>
+          <p id="alum-stat-inactive" class="text-xl font-extrabold text-rose-900 mt-0.5">0</p>
+        </div>
+      </div>
+
+      <!-- Formulario de Alta rápida -->
+      <div class="mb-5 p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200">
+        <h4 class="text-sm font-bold text-indigo-950 mb-3 flex items-center gap-1.5">
+          <i data-lucide="user-plus" class="w-4 h-4 text-indigo-600"></i>
+          Dar de alta nuevo alumno
+        </h4>
+        <form id="add-alumno-form" class="grid sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-6">
+            <label for="new-alum-nombre" class="block text-[11px] font-semibold text-slate-700 mb-1">Nombre completo del alumno *</label>
+            <input id="new-alum-nombre" type="text" required placeholder="Nombre(s) y apellidos" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="sm:col-span-3">
+            <label for="new-alum-grado" class="block text-[11px] font-semibold text-slate-700 mb-1">Grado *</label>
+            <select id="new-alum-grado" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="1°">1.º (Gen. 2026)</option>
+              <option value="2°">2.º (Gen. 2025)</option>
+              <option value="3°">3.º (Gen. 2024)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+            <label for="new-alum-grupo" class="block text-[11px] font-semibold text-slate-700 mb-1">Grupo *</label>
+            <select id="new-alum-grupo" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+              <option value="D">D</option>
+              <option value="E">E</option>
+              <option value="F">F</option>
+            </select>
+          </div>
+          <div class="sm:col-span-6">
+            <label for="new-alum-tutor" class="block text-[11px] font-semibold text-slate-700 mb-1">Nombre del padre, madre o tutor</label>
+            <input id="new-alum-tutor" type="text" placeholder="Opcional (si se deja vacío se asigna 'Tutor de ...')" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="sm:col-span-3">
+            <label for="new-alum-matricula" class="block text-[11px] font-semibold text-slate-700 mb-1">Matrícula asignada *</label>
+            <input id="new-alum-matricula" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm uppercase font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="sm:col-span-3">
+            <label for="new-alum-codigo" class="block text-[11px] font-semibold text-slate-700 mb-1">Código de tutor *</label>
+            <div class="flex gap-1.5">
+              <input id="new-alum-codigo" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm uppercase font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button id="regen-tutor-code-btn" type="button" title="Generar otro código" class="px-2.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold shrink-0">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+          <div class="sm:col-span-12 flex flex-wrap items-center justify-between gap-2 pt-1">
+            <p id="new-alum-error" class="hidden text-xs font-medium text-rose-600"></p>
+            <button type="submit" class="ml-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition shadow-sm">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              Registrar alumno
+            </button>
+          </div>
+        </form>
+        <div id="new-alum-result" class="hidden mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950"></div>
+      </div>
+
+      <!-- Búsqueda y Filtros -->
+      <div class="flex flex-col sm:flex-row gap-2.5 mb-4">
+        <input id="admin-alum-search" type="search" placeholder="Buscar por nombre, matrícula o tutor..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <select id="admin-alum-status-filter" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="Todos">Todos los estados</option>
+          <option value="Activos">Solo activos</option>
+          <option value="Bajas">Dados de baja</option>
+        </select>
+        <select id="admin-alum-group-filter" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="Todos">Todos los grupos</option>
+          <option value="1° A">1° A</option><option value="1° B">1° B</option><option value="1° C">1° C</option><option value="1° D">1° D</option><option value="1° E">1° E</option><option value="1° F">1° F</option>
+          <option value="2° A">2° A</option><option value="2° B">2° B</option><option value="2° C">2° C</option><option value="2° D">2° D</option><option value="2° E">2° E</option><option value="2° F">2° F</option>
+          <option value="3° A">3° A</option><option value="3° B">3° B</option><option value="3° C">3° C</option><option value="3° D">3° D</option><option value="3° E">3° E</option><option value="3° F">3° F</option>
+        </select>
+      </div>
+
+      <div id="admin-alum-list" class="space-y-2.5"></div>
+    </div>
+  </div>
+
   <!-- Modal de Oficio Oficial para Justificante Especial -->
   <div id="oficio-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="oficio-modal-title">
     <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-6 shadow-2xl relative border border-slate-200">
@@ -696,7 +812,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/supabase-config.js?v=20261209"></script>
-  <script src="js/app.js?v=20261209"></script>
+  <script src="js/supabase-config.js?v=20261209-2-2-2"></script>
+  <script src="js/app.js?v=20261209-2-2-2"></script>
 </body>
 </html>
