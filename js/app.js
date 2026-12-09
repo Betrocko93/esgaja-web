@@ -1328,6 +1328,15 @@ const ADMIN_ACCOUNTS = [
       adminJustModal.addEventListener('click', (e) => { if (e.target === adminJustModal) adminJustModal.classList.add('hidden'); });
 
       // Gestión de Alumnos (Altas y Bajas)
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
       const adminAlumModal = document.getElementById('admin-alumnos-modal');
       const GEN_YEAR_BY_GRADE = { '1°': '26', '2°': '25', '3°': '24' };
 
