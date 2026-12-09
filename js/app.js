@@ -60,7 +60,8 @@
 const ADMIN_ACCOUNTS = [
       { email: 'direccion@esgaja.edu.mx', pass: 'Arg2026!', name: 'Prof. Alejandro Garza', role: 'Dirección' },
       { email: 'subdireccion@esgaja.edu.mx', pass: 'Sub2026!', name: 'Profa. Mariana Cantú', role: 'Subdirección' },
-      { email: 'control.escolar@esgaja.edu.mx', pass: 'Ctrl2026!', name: 'Lic. Roberto Salinas', role: 'Control Escolar' }
+      { email: 'control.escolar@esgaja.edu.mx', pass: 'Ctrl2026!', name: 'Lic. Roberto Salinas', role: 'Control Escolar' },
+      { email: 'secretaria@esgaja.edu.mx', pass: 'Sec2026!', name: 'Secretaría de Grupos', role: 'Secretarios' }
     ];
 
     const TEACHERS_BY_GROUP = {
@@ -170,6 +171,19 @@ const ADMIN_ACCOUNTS = [
         esEspecial: (j.dias || 1) >= 3,
         notasLimpias: j.notas || ''
       };
+    }
+
+    function isSecretarioRole(admin) {
+      return Boolean(admin && (admin.role || '').toLowerCase().includes('secretari'));
+    }
+
+    function getVisibleJustificantes() {
+      if (!currentAdmin) return [];
+      const isSec = isSecretarioRole(currentAdmin);
+      return justificantes.filter(j => {
+        const meta = parseSpecialMeta(j);
+        return isSec ? meta.esEspecial : !meta.esEspecial;
+      });
     }
 
     const PARENT_ACCOUNTS = [
@@ -305,13 +319,21 @@ const ADMIN_ACCOUNTS = [
       const navLabel = document.getElementById('admin-nav-label');
       const mobLabel = document.getElementById('admin-mobile-label');
 
+      const pubNewsBtn = document.getElementById('open-publish-news-btn');
+      const pubPhotoBtn = document.getElementById('open-publish-photo-btn');
+      const justBtnLabel = document.querySelector('#open-admin-justificantes-btn span:first-of-type');
+
       if (currentAdmin) {
+        const isSec = isSecretarioRole(currentAdmin);
         bar.classList.remove('hidden');
         barUser.textContent = `${currentAdmin.name} · ${currentAdmin.role}`;
         navLabel.textContent = currentAdmin.role;
         mobLabel.textContent = `Admin: ${currentAdmin.role}`;
         document.getElementById('header-logout-btn').classList.remove('hidden');
         document.getElementById('mobile-logout-btn').classList.remove('hidden');
+        if (pubNewsBtn) pubNewsBtn.classList.toggle('hidden', isSec);
+        if (pubPhotoBtn) pubPhotoBtn.classList.toggle('hidden', isSec);
+        if (justBtnLabel) justBtnLabel.textContent = isSec ? 'Justificantes Especiales' : 'Justificantes';
       } else {
         bar.classList.add('hidden');
         barUser.textContent = '';
@@ -329,7 +351,7 @@ const ADMIN_ACCOUNTS = [
     function updateAdminJustBadge() {
       const badge = document.getElementById('admin-just-count');
       if (!badge) return;
-      const pending = justificantes.filter(j => j.estado === 'Pendiente').length;
+      const pending = getVisibleJustificantes().filter(j => j.estado === 'Pendiente').length;
       badge.textContent = String(pending);
     }
 
@@ -422,10 +444,19 @@ const ADMIN_ACCOUNTS = [
 
     function renderAdminJustificantes() {
       const list = document.getElementById('admin-just-list');
-      const total = justificantes.length;
-      const pending = justificantes.filter(j => j.estado === 'Pendiente').length;
-      const approved = justificantes.filter(j => j.estado === 'Aprobado').length;
-      const rejected = justificantes.filter(j => j.estado === 'Rechazado').length;
+      const visible = getVisibleJustificantes();
+      const isSec = isSecretarioRole(currentAdmin);
+      const titleEl = document.getElementById('admin-just-title');
+      if (titleEl) {
+        titleEl.textContent = isSec
+          ? 'Registro de Justificantes Especiales (3+ días)'
+          : 'Registro de Justificantes Recibidos (1–2 días)';
+      }
+
+      const total = visible.length;
+      const pending = visible.filter(j => j.estado === 'Pendiente').length;
+      const approved = visible.filter(j => j.estado === 'Aprobado').length;
+      const rejected = visible.filter(j => j.estado === 'Rechazado').length;
 
       document.getElementById('just-stat-total').textContent = String(total);
       document.getElementById('just-stat-pending').textContent = String(pending);
@@ -435,7 +466,7 @@ const ADMIN_ACCOUNTS = [
       const q = (document.getElementById('admin-just-search')?.value || '').trim().toLowerCase();
       const statusFilter = document.getElementById('admin-just-status-filter')?.value || 'Todos';
 
-      const filtered = justificantes.filter(j => {
+      const filtered = visible.filter(j => {
         const matchesStatus = statusFilter === 'Todos' || j.estado === statusFilter;
         const matchesQuery = !q ||
           (j.alumno || '').toLowerCase().includes(q) ||
@@ -529,6 +560,42 @@ const ADMIN_ACCOUNTS = [
           showInfoToast(`Justificante ${nextStatus.toLowerCase()}`, 'El estado se actualizó correctamente.');
         });
       });
+    }
+
+    function renderFacebookFeed() {
+      const container = document.getElementById('facebook-embed-container');
+      const linkBtn = document.getElementById('facebook-direct-link');
+      if (!container) return;
+      const fbUrl = (window.ESGAJA_FACEBOOK_URL || '').trim();
+      const isConfigured = fbUrl.startsWith('http') && !fbUrl.includes('TU_URL_DE_FACEBOOK');
+
+      if (!isConfigured) {
+        container.innerHTML = `
+          <div class="w-full rounded-xl bg-slate-50 border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">
+            <p class="font-semibold text-slate-700 mb-1">Feed de Facebook listo para conectar</p>
+            <p>Pega el enlace de la página de Facebook de la escuela en <code class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800">js/supabase-config.js</code> (<code class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800">ESGAJA_FACEBOOK_URL</code>) para mostrar aquí las publicaciones en vivo.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (linkBtn) {
+        linkBtn.href = fbUrl;
+        linkBtn.classList.remove('hidden');
+      }
+      const pluginSrc = `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(fbUrl)}&tabs=timeline&width=500&height=520&small_header=true&adapt_container_width=true&hide_cover=false&show_facepile=false`;
+      container.innerHTML = `
+        <iframe
+          src="${pluginSrc}"
+          title="Publicaciones de Facebook de la escuela"
+          class="w-full max-w-[500px] h-[520px] rounded-xl border border-slate-200 bg-white"
+          style="border:none;overflow:hidden"
+          scrolling="no"
+          frameborder="0"
+          allowfullscreen="true"
+          allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share">
+        </iframe>
+      `;
     }
 
     function renderNews() {
@@ -709,6 +776,7 @@ const ADMIN_ACCOUNTS = [
       updateAdminUI();
       syncFromSupabase();
       renderCalendar();
+      renderFacebookFeed();
       if (window.lucide) window.lucide.createIcons();
 
       // Acceso administrativo y modales
@@ -1216,13 +1284,14 @@ const ADMIN_ACCOUNTS = [
       document.getElementById('admin-just-search').addEventListener('input', renderAdminJustificantes);
       document.getElementById('admin-just-status-filter').addEventListener('change', renderAdminJustificantes);
       document.getElementById('export-just-csv-btn').addEventListener('click', () => {
-        if (justificantes.length === 0) {
+        const exportList = getVisibleJustificantes();
+        if (exportList.length === 0) {
           showInfoToast('Sin registros', 'No hay justificantes para descargar.');
           return;
         }
         const headers = ['Folio', 'Recibido', 'Matricula', 'Alumno', 'Grupo', 'Tutor', 'FechaFalta', 'Motivo', 'Estado', 'Notas'];
         const esc = v => '"' + String(v || '').replace(/"/g, '""') + '"';
-        const rows = justificantes.map(j => [
+        const rows = exportList.map(j => [
           j.folio, formatReceivedDate(j.recibidoEl), j.matricula, j.alumno, j.grupo, j.tutor, j.fechaFalta, j.motivo, j.estado, j.notas
         ].map(esc).join(','));
         const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
