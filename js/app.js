@@ -42,6 +42,10 @@
           }));
         }
         if (currentAdmin) {
+          const { data: aRows } = await sb.from('tutores_alumnos').select('*').order('grupo', { ascending: true }).order('alumno_nombre', { ascending: true });
+          if (aRows) {
+            studentsDirectory = aRows;
+          }
           const { data: jRows } = await sb.from('justificantes').select('*').order('created_at', { ascending: false });
           if (jRows) {
             justificantes = jRows.map(r => ({
@@ -196,8 +200,18 @@ const ADMIN_ACCOUNTS = [
       session: 'esgaja_admin_session_v1',
       customNews: 'esgaja_custom_news_v1',
       customPhotos: 'esgaja_custom_photos_v1',
-      justificantes: 'esgaja_justificantes_v1'
+      justificantes: 'esgaja_justificantes_v1',
+      students: 'esgaja_students_v1'
     };
+
+    const DEFAULT_STUDENTS = PARENT_ACCOUNTS.map(p => ({
+      matricula: p.matricula,
+      codigo_tutor: p.pin,
+      tutor_nombre: p.tutor,
+      alumno_nombre: p.alumno,
+      grupo: p.grupo,
+      activo: true
+    }));
 
     const DEFAULT_NEWS = [
       {
@@ -284,6 +298,7 @@ const ADMIN_ACCOUNTS = [
     let pendingJustProofDataUrl = '';
     let verifiedParent = null;
     let justificantes = [];
+    let studentsDirectory = [...DEFAULT_STUDENTS];
 
     function loadStoredState() {
       try {
@@ -295,6 +310,8 @@ const ADMIN_ACCOUNTS = [
         if (sPhotos) customPhotos = JSON.parse(sPhotos);
         const sJust = localStorage.getItem(STORAGE_KEYS.justificantes);
         if (sJust) justificantes = JSON.parse(sJust);
+        const sStudents = localStorage.getItem(STORAGE_KEYS.students);
+        if (sStudents) studentsDirectory = JSON.parse(sStudents);
       } catch (e) {}
     }
 
@@ -1127,7 +1144,10 @@ const ADMIN_ACCOUNTS = [
             }
           }
         } else {
-          match = PARENT_ACCOUNTS.find(p => p.matricula === mat && p.pin === pin);
+          const found = studentsDirectory.find(s => String(s.matricula).toUpperCase() === mat && s.codigo_tutor === pin && s.activo !== false);
+          if (found) {
+            match = { matricula: found.matricula, pin: found.codigo_tutor, tutor: found.tutor_nombre, alumno: found.alumno_nombre, grupo: found.grupo };
+          }
         }
 
         if (!match) {
@@ -1306,6 +1326,219 @@ const ADMIN_ACCOUNTS = [
         URL.revokeObjectURL(url);
       });
       adminJustModal.addEventListener('click', (e) => { if (e.target === adminJustModal) adminJustModal.classList.add('hidden'); });
+
+      // Gestión de Alumnos (Altas y Bajas)
+      const adminAlumModal = document.getElementById('admin-alumnos-modal');
+      const GEN_YEAR_BY_GRADE = { '1°': '26', '2°': '25', '3°': '24' };
+
+      function generateTutorCode() {
+        return 'TUT-' + Math.floor(1000 + Math.random() * 9000);
+      }
+
+      function generateNextMatricula(grado) {
+        const yr = GEN_YEAR_BY_GRADE[grado] || '26';
+        const prefix = `ALUM-${yr}-`;
+        let maxNum = 0;
+        studentsDirectory.forEach(s => {
+          const m = String(s.matricula || '').toUpperCase().match(new RegExp(`^ALUM-${yr}-(\\d+)$`));
+          if (m) {
+            const n = parseInt(m[1], 10);
+            if (n > maxNum) maxNum = n;
+          }
+        });
+        return `${prefix}${String(maxNum + 1).padStart(3, '0')}`;
+      }
+
+      function refreshNewAlumnoDefaults() {
+        const gradoEl = document.getElementById('new-alum-grado');
+        const matEl = document.getElementById('new-alum-matricula');
+        const codEl = document.getElementById('new-alum-codigo');
+        if (gradoEl && matEl) matEl.value = generateNextMatricula(gradoEl.value);
+        if (codEl && !codEl.value.trim()) codEl.value = generateTutorCode();
+      }
+
+      function renderAdminAlumnos() {
+        const total = studentsDirectory.length;
+        const activeCount = studentsDirectory.filter(s => s.activo !== false).length;
+        const inactiveCount = total - activeCount;
+
+        document.getElementById('alum-stat-total').textContent = String(total);
+        document.getElementById('alum-stat-active').textContent = String(activeCount);
+        document.getElementById('alum-stat-inactive').textContent = String(inactiveCount);
+
+        const q = (document.getElementById('admin-alum-search').value || '').trim().toLowerCase();
+        const stFilter = document.getElementById('admin-alum-status-filter').value;
+        const grpFilter = document.getElementById('admin-alum-group-filter').value;
+
+        const filtered = studentsDirectory.filter(s => {
+          const isAct = s.activo !== false;
+          if (stFilter === 'Activos' && !isAct) return false;
+          if (stFilter === 'Bajas' && isAct) return false;
+          if (grpFilter !== 'Todos' && s.grupo !== grpFilter) return false;
+          if (!q) return true;
+          return `${s.alumno_nombre} ${s.matricula} ${s.tutor_nombre} ${s.grupo}`.toLowerCase().includes(q);
+        });
+
+        const list = document.getElementById('admin-alum-list');
+        if (filtered.length === 0) {
+          list.innerHTML = '<p class="text-sm text-slate-500 text-center py-8 bg-slate-50 rounded-xl border border-slate-200">No se encontraron alumnos con esos filtros.</p>';
+          return;
+        }
+
+        list.innerHTML = filtered.map(s => {
+          const isAct = s.activo !== false;
+          const badgeCls = isAct ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800';
+          const badgeTxt = isAct ? 'Activo' : 'Baja';
+          const btnCls = isAct
+            ? 'bg-rose-600 hover:bg-rose-700 text-white'
+            : 'bg-emerald-600 hover:bg-emerald-700 text-white';
+          const btnTxt = isAct ? 'Dar de baja' : 'Reactivar';
+          return `
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="text-xs space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md">${escapeHtml(s.matricula)}</span>
+                  <span class="font-bold text-slate-900 text-sm">${escapeHtml(s.alumno_nombre)}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold">${escapeHtml(s.grupo)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeCls}">${badgeTxt}</span>
+                </div>
+                <p class="text-slate-600">
+                  <strong>Tutor:</strong> ${escapeHtml(s.tutor_nombre)} ·
+                  <strong>Código:</strong> <span class="font-mono font-semibold text-slate-800">${escapeHtml(s.codigo_tutor)}</span>
+                </p>
+              </div>
+              <button type="button" data-toggle-alumno="${escapeHtml(s.matricula)}" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition shrink-0 ${btnCls}">
+                ${btnTxt}
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        list.querySelectorAll('[data-toggle-alumno]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const mat = btn.getAttribute('data-toggle-alumno');
+            const idx = studentsDirectory.findIndex(s => s.matricula === mat);
+            if (idx === -1) return;
+            const nextActivo = studentsDirectory[idx].activo === false;
+            if (sb) {
+              const { error } = await sb.from('tutores_alumnos').update({ activo: nextActivo }).eq('matricula', mat);
+              if (error) {
+                showInfoToast('Error al actualizar', error.message || 'Verifica las políticas RLS en Supabase.');
+                return;
+              }
+            }
+            studentsDirectory[idx].activo = nextActivo;
+            saveState(STORAGE_KEYS.students, studentsDirectory);
+            renderAdminAlumnos();
+            showInfoToast(
+              nextActivo ? 'Alumno reactivado' : 'Alumno dado de baja',
+              `${studentsDirectory[idx].alumno_nombre} (${mat}) ahora está ${nextActivo ? 'Activo' : 'en Baja'}.`
+            );
+          });
+        });
+      }
+
+      document.getElementById('open-admin-alumnos-btn').addEventListener('click', async () => {
+        if (!currentAdmin) return openAdminAction();
+        if (sb) await syncFromSupabase();
+        document.getElementById('new-alum-codigo').value = generateTutorCode();
+        refreshNewAlumnoDefaults();
+        document.getElementById('new-alum-result').classList.add('hidden');
+        document.getElementById('new-alum-error').classList.add('hidden');
+        renderAdminAlumnos();
+        adminAlumModal.classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+      });
+
+      document.getElementById('close-admin-alum-modal').addEventListener('click', () => adminAlumModal.classList.add('hidden'));
+      adminAlumModal.addEventListener('click', (e) => { if (e.target === adminAlumModal) adminAlumModal.classList.add('hidden'); });
+      document.getElementById('new-alum-grado').addEventListener('change', refreshNewAlumnoDefaults);
+      document.getElementById('regen-tutor-code-btn').addEventListener('click', () => {
+        document.getElementById('new-alum-codigo').value = generateTutorCode();
+      });
+      document.getElementById('admin-alum-search').addEventListener('input', renderAdminAlumnos);
+      document.getElementById('admin-alum-status-filter').addEventListener('change', renderAdminAlumnos);
+      document.getElementById('admin-alum-group-filter').addEventListener('change', renderAdminAlumnos);
+
+      document.getElementById('add-alumno-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('new-alum-error');
+        const resEl = document.getElementById('new-alum-result');
+        errEl.classList.add('hidden');
+        resEl.classList.add('hidden');
+
+        const nombre = document.getElementById('new-alum-nombre').value.trim();
+        const grado = document.getElementById('new-alum-grado').value;
+        const grupoLetra = document.getElementById('new-alum-grupo').value;
+        const grupo = `${grado} ${grupoLetra}`;
+        const tutorRaw = document.getElementById('new-alum-tutor').value.trim();
+        const tutor = tutorRaw || `Tutor de ${nombre}`;
+        const matricula = document.getElementById('new-alum-matricula').value.trim().toUpperCase();
+        const codigo = document.getElementById('new-alum-codigo').value.trim().toUpperCase();
+
+        if (!nombre || !matricula || !codigo) {
+          errEl.textContent = 'Completa el nombre, matrícula y código de tutor.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (studentsDirectory.some(s => String(s.matricula).toUpperCase() === matricula)) {
+          errEl.textContent = `La matrícula ${matricula} ya existe. Usa otro número.`;
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        const newRow = {
+          matricula,
+          codigo_tutor: codigo,
+          tutor_nombre: tutor,
+          alumno_nombre: nombre,
+          grupo,
+          activo: true
+        };
+
+        if (sb) {
+          const { error } = await sb.from('tutores_alumnos').insert([newRow]);
+          if (error) {
+            errEl.textContent = error.message || 'No se pudo registrar en Supabase. Verifica las políticas RLS.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+        }
+
+        studentsDirectory.unshift(newRow);
+        saveState(STORAGE_KEYS.students, studentsDirectory);
+        e.target.reset();
+        document.getElementById('new-alum-grado').value = grado;
+        document.getElementById('new-alum-grupo').value = grupoLetra;
+        document.getElementById('new-alum-codigo').value = generateTutorCode();
+        refreshNewAlumnoDefaults();
+        renderAdminAlumnos();
+
+        resEl.innerHTML = `<strong>Alumno registrado:</strong> ${escapeHtml(nombre)} (${escapeHtml(grupo)}) · Matrícula: <span class="font-mono font-bold">${escapeHtml(matricula)}</span> · Código de tutor: <span class="font-mono font-bold">${escapeHtml(codigo)}</span>`;
+        resEl.classList.remove('hidden');
+      });
+
+      document.getElementById('export-alumnos-csv-btn').addEventListener('click', () => {
+        if (studentsDirectory.length === 0) {
+          showInfoToast('Sin registros', 'No hay alumnos para descargar.');
+          return;
+        }
+        const headers = ['matricula', 'codigo_tutor', 'tutor_nombre', 'alumno_nombre', 'grupo', 'activo'];
+        const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+        const rows = studentsDirectory.map(s => [
+          s.matricula, s.codigo_tutor, s.tutor_nombre, s.alumno_nombre, s.grupo, s.activo !== false ? 'true' : 'false'
+        ].map(esc).join(','));
+        const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'padron_alumnos_esgaja.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
 
       // Lightbox de fotos
       const photoModal = document.getElementById('photo-modal');
