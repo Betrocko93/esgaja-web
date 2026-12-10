@@ -112,12 +112,6 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button id="mark-all-present-btn" type="button" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition">
-            Palomear todos
-          </button>
-          <button id="unmark-all-btn" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
-            Desmarcar
-          </button>
           <button id="save-roll-btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
             <i data-lucide="save" class="w-4 h-4"></i>
             Guardar Pase de Lista
@@ -160,11 +154,24 @@
 
       <!-- Lista de Alumnos -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-[11px] font-bold uppercase text-slate-500">
-          <span>Alumno</span>
-          <span class="pr-2">Palomear asistencia / Retardo</span>
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-bold uppercase text-slate-500">Alumno (ordenado por 1.er apellido)</span>
+          <div class="flex items-center gap-2 no-print">
+            <button id="mark-all-present-btn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition">
+              Palomear todos
+            </button>
+            <button id="unmark-all-btn" type="button" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition">
+              Desmarcar
+            </button>
+          </div>
         </div>
         <div id="roll-list" class="divide-y divide-slate-100"></div>
+        <div class="px-4 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end no-print">
+          <button id="save-roll-bottom-btn" type="button" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            Guardar Pase de Lista
+          </button>
+        </div>
       </div>
     </section>
 
@@ -416,7 +423,7 @@
             sb.from('asistencias').select('*').order('fecha', { ascending: false })
           ]);
           if (aRes.error) {
-            showToast('Permiso pendiente en Supabase', 'Ejecuta las políticas RLS de tutores_alumnos para ver las listas.');
+            showToast('Permiso pendiente en Supabase', aRes.error.message || 'Ejecuta las políticas y permisos de tutores_alumnos en Supabase.');
           } else if (aRes.data) {
             students = aRes.data;
           }
@@ -446,9 +453,32 @@
       }
     }
 
+    function getPrimerApellidoSortKey(fullName) {
+      const words = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+      if (words.length <= 1) return words.join(' ').toLowerCase();
+      if (words.length === 2) return (words[1] + ' ' + words[0]).toLowerCase();
+      const particles = new Set(['de', 'del', 'la', 'las', 'los']);
+      let idx = words.length - 1;
+      // Peel 2nd surname (including preceding particles if any)
+      idx--;
+      while (idx > 0 && particles.has(words[idx].toLowerCase())) {
+        idx--;
+      }
+      // Now words[idx] is the main word of 1st surname; peel preceding particles (e.g., "de la Rosa")
+      let ap1Start = idx;
+      while (ap1Start > 0 && particles.has(words[ap1Start - 1].toLowerCase())) {
+        ap1Start--;
+      }
+      const ap1 = words.slice(ap1Start, idx + 1).join(' ');
+      const rest = words.slice(idx + 1).concat(words.slice(0, ap1Start)).join(' ');
+      return (ap1 + ' ' + rest).toLowerCase();
+    }
+
     function getStudentsForGroup(group) {
       const target = normalizeGroup(group);
-      return students.filter(s => normalizeGroup(s.grupo) === target && s.activo !== false);
+      return students
+        .filter(s => normalizeGroup(s.grupo) === target && s.activo !== false)
+        .sort((a, b) => getPrimerApellidoSortKey(a.alumno_nombre).localeCompare(getPrimerApellidoSortKey(b.alumno_nombre), 'es'));
     }
 
     function loadDraftForDay() {
@@ -851,6 +881,7 @@
       });
 
       document.getElementById('save-roll-btn').addEventListener('click', saveRollCall);
+      document.getElementById('save-roll-bottom-btn').addEventListener('click', saveRollCall);
       document.getElementById('stats-period').addEventListener('change', renderStats);
       document.getElementById('stats-group').addEventListener('change', renderStats);
       document.getElementById('stats-search').addEventListener('input', renderStats);
