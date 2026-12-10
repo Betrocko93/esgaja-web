@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prefectura · Pase de Lista y Estadísticas | Sec. Gral. Adalberto J. Argüelles</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js?v=20261210"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Barra superior -->
+  <header class="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center shrink-0">
+          <i data-lucide="clipboard-check" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <p class="font-bold text-sm sm:text-base leading-tight truncate">Prefectura · Control de Asistencia</p>
+          <p class="text-[11px] text-slate-400 truncate">Sec. Gral. "Adalberto J. Argüelles" · CCT 28DES0009N</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="index.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">Volver al inicio</a>
+        <span id="pref-user-badge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200"></span>
+        <button id="pref-logout-btn" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Cerrar sesión</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast de notificaciones -->
+  <div id="toast-box" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 text-xs sm:text-sm flex items-start gap-2.5 no-print">
+    <i data-lucide="info" class="w-4 h-4 text-cyan-400 shrink-0 mt-0.5"></i>
+    <div>
+      <p id="toast-title" class="font-bold"></p>
+      <p id="toast-msg" class="text-slate-300 text-xs mt-0.5"></p>
+    </div>
+  </div>
+
+  <!-- Vista de Inicio de Sesión -->
+  <main id="login-view" class="flex-1 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-xl border border-slate-200">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+          <i data-lucide="shield-check" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-slate-900">Acceso de Prefectura</h1>
+          <p class="text-xs text-slate-500">Inicia sesión para pasar lista y consultar estadísticas.</p>
+        </div>
+      </div>
+
+      <form id="pref-login-form" class="space-y-3.5">
+        <div>
+          <label for="pref-email" class="block text-xs font-semibold text-slate-700 mb-1">Correo institucional</label>
+          <input id="pref-email" type="email" required placeholder="prefectura@esgaja.edu.mx" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="pref-password" class="block text-xs font-semibold text-slate-700 mb-1">Contraseña</label>
+          <input id="pref-password" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <p id="pref-login-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition shadow-sm">
+          Entrar al Pase de Lista
+        </button>
+      </form>
+
+      
+    </div>
+  </main>
+
+  <!-- Panel Principal de Prefectura -->
+  <main id="app-view" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Pestañas principales -->
+    <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+      <div class="inline-flex p-1 rounded-2xl bg-slate-200/80 border border-slate-200">
+        <button id="tab-pase-btn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-white text-slate-900 shadow-sm flex items-center gap-2">
+          <i data-lucide="list-checks" class="w-4 h-4 text-indigo-600"></i>
+          Pase de Lista Diario
+        </button>
+        <button id="tab-stats-btn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900 flex items-center gap-2">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 text-teal-600"></i>
+          Gráficas y Estadísticas
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs text-slate-500">
+        <span id="sync-status-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 font-medium text-slate-600">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="sync-status-text">Listo</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- SECCIÓN 1: PASE DE LISTA -->
+    <section id="section-pase" class="space-y-5">
+      <!-- Controles de Fecha y Grupo -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-end justify-between gap-4 no-print">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+          <div>
+            <label for="roll-date" class="block text-xs font-semibold text-slate-700 mb-1">Fecha del pase de lista</label>
+            <input id="roll-date" type="date" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="roll-group" class="block text-xs font-semibold text-slate-700 mb-1">Grado y Grupo</label>
+            <select id="roll-group" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="1° A">1° A</option><option value="1° B">1° B</option><option value="1° C">1° C</option><option value="1° D">1° D</option><option value="1° E">1° E</option><option value="1° F">1° F</option>
+              <option value="2° A">2° A</option><option value="2° B">2° B</option><option value="2° C">2° C</option><option value="2° D">2° D</option><option value="2° E">2° E</option><option value="2° F">2° F</option>
+              <option value="3° A" selected>3° A</option><option value="3° B">3° B</option><option value="3° C">3° C</option><option value="3° D">3° D</option><option value="3° E">3° E</option><option value="3° F">3° F</option>
+            </select>
+          </div>
+          <div>
+            <label for="roll-search" class="block text-xs font-semibold text-slate-700 mb-1">Buscar alumno</label>
+            <input id="roll-search" type="search" placeholder="Nombre o matrícula..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="mark-all-present-btn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+            Marcar resto Presente
+          </button>
+          <button id="save-roll-btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            Guardar Pase de Lista
+          </button>
+        </div>
+      </div>
+
+      <!-- KPIs del Pase de Lista -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div class="p-3.5 rounded-2xl bg-white border border-slate-200">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">Alumnos en grupo</p>
+          <p id="kpi-roll-total" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+          <p class="text-[11px] font-semibold text-emerald-800 uppercase">Presentes</p>
+          <p id="kpi-roll-present" class="text-2xl font-extrabold text-emerald-900 mt-0.5">0</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
+          <p class="text-[11px] font-semibold text-rose-800 uppercase">Faltas</p>
+          <p id="kpi-roll-absent" class="text-2xl font-extrabold text-rose-900 mt-0.5">0</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200">
+          <p class="text-[11px] font-semibold text-sky-800 uppercase">Justificadas</p>
+          <p id="kpi-roll-justified" class="text-2xl font-extrabold text-sky-900 mt-0.5">0</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 col-span-2 sm:col-span-1">
+          <p class="text-[11px] font-semibold text-amber-800 uppercase">Retardos</p>
+          <p id="kpi-roll-late" class="text-2xl font-extrabold text-amber-900 mt-0.5">0</p>
+        </div>
+      </div>
+
+      <!-- Aviso de justificantes detectados para el día -->
+      <div id="just-detected-banner" class="hidden p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-sky-950 flex items-start gap-2.5">
+        <i data-lucide="file-check-2" class="w-4 h-4 text-sky-600 shrink-0 mt-0.5"></i>
+        <div>
+          <p class="font-bold">Justificantes registrados por padres para este grupo y fecha</p>
+          <p id="just-detected-text" class="text-sky-800 mt-0.5"></p>
+        </div>
+      </div>
+
+      <!-- Lista de Alumnos -->
+      <div id="roll-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- SECCIÓN 2: GRÁFICAS Y ESTADÍSTICAS -->
+    <section id="section-stats" class="hidden space-y-5">
+      <!-- Filtros de periodo y grupo -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-end justify-between gap-4 no-print">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+          <div>
+            <label for="stats-period" class="block text-xs font-semibold text-slate-700 mb-1">Periodo de análisis</label>
+            <select id="stats-period" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="week">Semana actual (últimos 7 días)</option>
+              <option value="month" selected>Mes actual</option>
+              <option value="trimester">Trimestre (últimos 90 días)</option>
+            </select>
+          </div>
+          <div>
+            <label for="stats-group" class="block text-xs font-semibold text-slate-700 mb-1">Filtrar por grupo</label>
+            <select id="stats-group" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="Todos">Todos los grupos</option>
+              <option value="1° A">1° A</option><option value="1° B">1° B</option><option value="1° C">1° C</option><option value="1° D">1° D</option><option value="1° E">1° E</option><option value="1° F">1° F</option>
+              <option value="2° A">2° A</option><option value="2° B">2° B</option><option value="2° C">2° C</option><option value="2° D">2° D</option><option value="2° E">2° E</option><option value="2° F">2° F</option>
+              <option value="3° A">3° A</option><option value="3° B">3° B</option><option value="3° C">3° C</option><option value="3° D">3° D</option><option value="3° E">3° E</option><option value="3° F">3° F</option>
+            </select>
+          </div>
+          <div>
+            <label for="stats-search" class="block text-xs font-semibold text-slate-700 mb-1">Buscar alumno en reporte</label>
+            <input id="stats-search" type="search" placeholder="Nombre o matrícula..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="print-stats-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            Imprimir
+          </button>
+          <button id="export-stats-csv-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            Exportar CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- KPIs de Estadísticas -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="p-4 rounded-2xl bg-white border border-slate-200">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">% Asistencia general</p>
+          <p id="stat-kpi-rate" class="text-2xl font-extrabold text-emerald-700 mt-0.5">0%</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-white border border-slate-200">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">Faltas sin justificar</p>
+          <p id="stat-kpi-unexcused" class="text-2xl font-extrabold text-rose-700 mt-0.5">0</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-white border border-slate-200">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">Faltas justificadas</p>
+          <p id="stat-kpi-justified" class="text-2xl font-extrabold text-sky-700 mt-0.5">0</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-white border border-slate-200">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">Alumnos en alerta (3+ faltas)</p>
+          <p id="stat-kpi-alerts" class="text-2xl font-extrabold text-amber-700 mt-0.5">0</p>
+        </div>
+      </div>
+
+      <!-- Gráficas -->
+      <div class="grid lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 mb-1">Alumnos con más faltas en el periodo</h3>
+          <p class="text-xs text-slate-500 mb-3">Comparativa entre faltas injustificadas y justificadas</p>
+          <div class="relative h-72">
+            <canvas id="chart-top-students"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 mb-1">Faltas y retardos por fecha</h3>
+          <p class="text-xs text-slate-500 mb-3">Tendencia diaria del periodo seleccionado</p>
+          <div class="relative h-72">
+            <canvas id="chart-daily-trend"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabla de resumen por alumno -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Desglose de asistencia por alumno</h3>
+            <p class="text-xs text-slate-500">Se resaltan automáticamente alumnos con 3 o más faltas injustificadas (alerta temprana para avisar a tutor o Trabajo Social).</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-600 uppercase text-[11px] font-semibold border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3">Matrícula</th>
+                <th class="px-4 py-3">Alumno</th>
+                <th class="px-4 py-3">Grupo</th>
+                <th class="px-4 py-3 text-right">Presente</th>
+                <th class="px-4 py-3 text-right">Faltas</th>
+                <th class="px-4 py-3 text-right">Justificadas</th>
+                <th class="px-4 py-3 text-right">Retardos</th>
+                <th class="px-4 py-3 text-right">% Asist.</th>
+                <th class="px-4 py-3">Seguimiento</th>
+              </tr>
+            </thead>
+            <tbody id="stats-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    
+    const supaCfg = window.ESGAJA_SUPABASE || {};
+    const isSupabaseReady = Boolean(
+      window.supabase &&
+      supaCfg.url && !supaCfg.url.includes('TU_SUPABASE_URL') &&
+      supaCfg.anonKey && !supaCfg.anonKey.includes('TU_SUPABASE_ANON_KEY')
+    );
+    const sb = isSupabaseReady ? window.supabase.createClient(supaCfg.url, supaCfg.anonKey) : null;
+
+    const STORAGE_KEY_ATT = 'esgaja_prefectura_attendance_v1';
+    const STORAGE_KEY_SESSION = 'esgaja_prefectura_session_v1';
+
+    let currentPrefect = null;
+    let students = [];
+    let justificantes = [];
+    let attendanceRecords = [];
+    let draftDayMap = {};
+    let chartTop = null;
+    let chartTrend = null;
+
+    function todayISO(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(title, msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-msg').textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => box.classList.add('hidden'), 4000);
+    }
+
+    function buildDemoData() {
+      const demoStudents = [
+        { matricula: 'ALUM-24-001', alumno_nombre: 'Jose Brijido Arteaga Simon', grupo: '3° A', tutor_nombre: 'Tutor de Jose Brijido', activo: true },
+        { matricula: 'ALUM-24-002', alumno_nombre: 'Felipe Barragan Barrera', grupo: '3° A', tutor_nombre: 'Tutor de Felipe', activo: true },
+        { matricula: 'ALUM-24-003', alumno_nombre: 'Georgina Mayrim Casas Moreno', grupo: '3° A', tutor_nombre: 'Tutor de Georgina', activo: true },
+        { matricula: 'ALUM-24-004', alumno_nombre: 'Lesly Aylin Castañeda Hernandez', grupo: '3° A', tutor_nombre: 'Tutor de Lesly', activo: true },
+        { matricula: 'ALUM-24-005', alumno_nombre: 'Arely Janet de la Rosa Medellin', grupo: '3° A', tutor_nombre: 'Tutor de Arely', activo: true },
+        { matricula: 'ALUM-24-006', alumno_nombre: 'Kimberly Amairani Dominguez Diaz', grupo: '3° A', tutor_nombre: 'Tutor de Kimberly', activo: true },
+        { matricula: 'ALUM-24-007', alumno_nombre: 'Bryan Gael Flores Sanchez', grupo: '3° A', tutor_nombre: 'Tutor de Bryan', activo: true },
+        { matricula: 'ALUM-24-008', alumno_nombre: 'Katie Garcia Jacobo', grupo: '3° A', tutor_nombre: 'Tutor de Katie', activo: true }
+      ];
+      const t0 = todayISO(0);
+      const t1 = todayISO(-1);
+      const t2 = todayISO(-2);
+      const t3 = todayISO(-3);
+      const t4 = todayISO(-4);
+      const t10 = todayISO(-10);
+      const demoJusts = [
+        {
+          folio: 'JUS-2026-4102', matricula: 'ALUM-24-002', alumno: 'Felipe Barragan Barrera', grupo: '3° A',
+          fechaFalta: t0, motivo: 'Enfermedad / Consulta médica', estado: 'Aprobado', notas: 'Cita en el IMSS por la mañana.'
+        },
+        {
+          folio: 'JUS-2026-4115', matricula: 'ALUM-24-005', alumno: 'Arely Janet de la Rosa Medellin', grupo: '3° A',
+          fechaFalta: t0, motivo: 'Enfermedad / Consulta médica', estado: 'Pendiente',
+          notas: `[Del ${t0} al ${todayISO(2)} · 3 días · Justificante Especial] Reposo médico indicado.`
+        }
+      ];
+      const demoAtt = [
+        { fecha: t1, matricula: 'ALUM-24-001', alumno: 'Jose Brijido Arteaga Simon', grupo: '3° A', estatus: 'Presente', tiene_justificante: false, folio_justificante: '' },
+        { fecha: t1, matricula: 'ALUM-24-002', alumno: 'Felipe Barragan Barrera', grupo: '3° A', estatus: 'Presente', tiene_justificante: false, folio_justificante: '' },
+        { fecha: t1, matricula: 'ALUM-24-003', alumno: 'Georgina Mayrim Casas Moreno', grupo: '3° A', estatus: 'Falta', tiene_justificante: false, folio_justificante: '' },
+        { fecha: t1, matricula: 'ALUM-24-004', alumno: 'Lesly Aylin Castañeda Hernandez', grupo: '3° A', estatus: 'Retardo', tiene_justificante: false, folio_justificante: '' },
+        { fecha: t2, matricula: 'ALUM-24-003', alumno: 'Georgina Mayrim Casas Moreno', grupo: '3° A', estatus: 'Falta', tiene_justificante: false, folio_justificante: '' },
+        { fecha: t3, matricula: 'ALUM-24-003', alumno: 'Georgina Mayrim Casas Moreno', grupo: '3° A', estatus: 'Falta', tiene_justificante: false, folio_justificante: '' },
+        { fecha: t4, matricula: 'ALUM-24-007', alumno: 'Bryan Gael Flores Sanchez', grupo: '3° A', estatus: 'Justificada', tiene_justificante: true, folio_justificante: 'JUS-2026-3990' },
+        { fecha: t10, matricula: 'ALUM-24-006', alumno: 'Kimberly Amairani Dominguez Diaz', grupo: '3° A', estatus: 'Falta', tiene_justificante: false, folio_justificante: '' }
+      ];
+      return { demoStudents, demoJusts, demoAtt };
+    }
+
+    function parseJustRange(j) {
+      const notes = j.notas || '';
+      const m = notes.match(/^\[Del (\d{4}-\d{2}-\d{2}) al (\d{4}-\d{2}-\d{2})/);
+      if (m) return { start: m[1], end: m[2], special: true };
+      const f = j.fechaFalta || j.fecha_falta || '';
+      return { start: f, end: f, special: false };
+    }
+
+    function getJustificanteForStudentDate(matricula, dateStr) {
+      return justificantes.find(j => {
+        if (String(j.matricula).toUpperCase() !== String(matricula).toUpperCase()) return false;
+        if (j.estado === 'Rechazado') return false;
+        const r = parseJustRange(j);
+        return r.start && dateStr >= r.start && dateStr <= (r.end || r.start);
+      }) || null;
+    }
+
+    async function syncAllData() {
+      const statusTxt = document.getElementById('sync-status-text');
+      if (sb && currentPrefect) {
+        statusTxt.textContent = 'Sincronizando...';
+        try {
+          const [aRes, jRes, attRes] = await Promise.all([
+            sb.from('tutores_alumnos').select('*').eq('activo', true).order('grupo').order('alumno_nombre'),
+            sb.from('justificantes').select('*').order('created_at', { ascending: false }),
+            sb.from('asistencias').select('*').order('fecha', { ascending: false })
+          ]);
+          if (aRes.data) students = aRes.data;
+          if (jRes.data) {
+            justificantes = jRes.data.map(r => ({
+              id: r.id, folio: r.folio, matricula: r.matricula, alumno: r.alumno,
+              grupo: r.grupo, fechaFalta: r.fecha_falta, motivo: r.motivo, notas: r.notas, estado: r.estado
+            }));
+          }
+          if (attRes.data) attendanceRecords = attRes.data;
+          statusTxt.textContent = 'Conectado a Supabase';
+        } catch (err) {
+          console.error(err);
+          statusTxt.textContent = 'Error de conexión';
+        }
+      } else {
+        const demo = buildDemoData();
+        students = demo.demoStudents;
+        justificantes = demo.demoJusts;
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY_ATT);
+          attendanceRecords = saved ? JSON.parse(saved) : demo.demoAtt;
+        } catch (e) {
+          attendanceRecords = demo.demoAtt;
+        }
+        statusTxt.textContent = 'Modo demostración';
+      }
+    }
+
+    function loadDraftForDay() {
+      const dateStr = document.getElementById('roll-date').value;
+      const group = document.getElementById('roll-group').value;
+      draftDayMap = {};
+      const groupStudents = students.filter(s => s.grupo === group && s.activo !== false);
+      groupStudents.forEach(s => {
+        const existing = attendanceRecords.find(r => r.fecha === dateStr && String(r.matricula).toUpperCase() === String(s.matricula).toUpperCase());
+        const just = getJustificanteForStudentDate(s.matricula, dateStr);
+        if (existing) {
+          draftDayMap[s.matricula] = existing.estatus;
+        } else if (just) {
+          draftDayMap[s.matricula] = 'Justificada';
+        } else {
+          draftDayMap[s.matricula] = 'Presente';
+        }
+      });
+    }
+
+    function updateRollKPIs(groupStudents) {
+      let present = 0, absent = 0, justified = 0, late = 0;
+      groupStudents.forEach(s => {
+        const st = draftDayMap[s.matricula] || 'Presente';
+        if (st === 'Presente') present++;
+        else if (st === 'Falta') absent++;
+        else if (st === 'Justificada') justified++;
+        else if (st === 'Retardo') late++;
+      });
+      document.getElementById('kpi-roll-total').textContent = String(groupStudents.length);
+      document.getElementById('kpi-roll-present').textContent = String(present);
+      document.getElementById('kpi-roll-absent').textContent = String(absent);
+      document.getElementById('kpi-roll-justified').textContent = String(justified);
+      document.getElementById('kpi-roll-late').textContent = String(late);
+    }
+
+    function renderRollList() {
+      const dateStr = document.getElementById('roll-date').value;
+      const group = document.getElementById('roll-group').value;
+      const query = (document.getElementById('roll-search').value || '').trim().toLowerCase();
+
+      const groupStudents = students.filter(s => s.grupo === group && s.activo !== false);
+      updateRollKPIs(groupStudents);
+
+      // Banner de justificantes detectados
+      const justMatches = groupStudents
+        .map(s => ({ s, j: getJustificanteForStudentDate(s.matricula, dateStr) }))
+        .filter(x => x.j !== null);
+
+      const banner = document.getElementById('just-detected-banner');
+      if (justMatches.length > 0) {
+        banner.classList.remove('hidden');
+        document.getElementById('just-detected-text').textContent = justMatches
+          .map(x => `${x.s.alumno_nombre} (${x.j.folio} · ${x.j.estado})`)
+          .join(' | ');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      const filtered = groupStudents.filter(s =>
+        !query || `${s.alumno_nombre} ${s.matricula}`.toLowerCase().includes(query)
+      );
+
+      const list = document.getElementById('roll-list');
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="p-8 text-center bg-white rounded-2xl border border-slate-200 text-sm text-slate-500">No hay alumnos registrados en ${escapeHtml(group)} con ese filtro.</div>`;
+        return;
+      }
+
+      const statuses = [
+        { val: 'Presente', label: 'Presente', activeCls: 'bg-emerald-600 text-white border-emerald-600' },
+        { val: 'Falta', label: 'Falta', activeCls: 'bg-rose-600 text-white border-rose-600' },
+        { val: 'Justificada', label: 'Justificada', activeCls: 'bg-sky-600 text-white border-sky-600' },
+        { val: 'Retardo', label: 'Retardo', activeCls: 'bg-amber-500 text-white border-amber-500' }
+      ];
+
+      list.innerHTML = filtered.map((s, idx) => {
+        const currentSt = draftDayMap[s.matricula] || 'Presente';
+        const just = getJustificanteForStudentDate(s.matricula, dateStr);
+        const alreadySaved = attendanceRecords.some(r => r.fecha === dateStr && String(r.matricula).toUpperCase() === String(s.matricula).toUpperCase());
+        const conflictPresent = just && currentSt === 'Presente';
+
+        return `
+          <div class="bg-white rounded-2xl p-3.5 sm:p-4 border ${just ? 'border-sky-300 bg-sky-50/30' : 'border-slate-200'} flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold text-slate-400 w-6">#${idx + 1}</span>
+                <span class="font-mono text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md">${escapeHtml(s.matricula)}</span>
+                <span class="font-bold text-slate-900 text-sm">${escapeHtml(s.alumno_nombre)}</span>
+                ${alreadySaved ? '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">Guardado</span>' : ''}
+              </div>
+              ${just ? `
+                <p class="text-xs text-sky-900 pl-8">
+                  <span class="inline-flex items-center gap-1 font-semibold text-sky-700">Justificante ${escapeHtml(just.folio)} (${escapeHtml(just.estado)}):</span>
+                  ${escapeHtml(just.motivo)}
+                </p>
+              ` : ''}
+              ${conflictPresent ? `
+                <p class="text-[11px] font-semibold text-amber-700 pl-8">
+                  Aviso: tiene justificante registrado para hoy, pero está marcado como Presente en el salón.
+                </p>
+              ` : ''}
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 pl-8 md:pl-0 shrink-0">
+              ${statuses.map(opt => {
+                const isSelected = currentSt === opt.val;
+                const cls = isSelected
+                  ? opt.activeCls
+                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50';
+                return `<button type="button" data-roll-mat="${escapeHtml(s.matricula)}" data-roll-val="${opt.val}" class="px-3 py-1.5 rounded-xl border text-xs font-semibold transition ${cls}">${opt.label}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('[data-roll-mat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mat = btn.getAttribute('data-roll-mat');
+          const val = btn.getAttribute('data-roll-val');
+          draftDayMap[mat] = val;
+          renderRollList();
+        });
+      });
+    }
+
+    async function saveRollCall() {
+      const dateStr = document.getElementById('roll-date').value;
+      const group = document.getElementById('roll-group').value;
+      const groupStudents = students.filter(s => s.grupo === group && s.activo !== false);
+      if (groupStudents.length === 0) {
+        showToast('Sin alumnos', `No hay alumnos activos en ${group}.`);
+        return;
+      }
+
+      const rows = groupStudents.map(s => {
+        const just = getJustificanteForStudentDate(s.matricula, dateStr);
+        return {
+          fecha: dateStr,
+          matricula: s.matricula,
+          alumno: s.alumno_nombre,
+          grupo: s.grupo,
+          estatus: draftDayMap[s.matricula] || 'Presente',
+          tiene_justificante: Boolean(just),
+          folio_justificante: just ? just.folio : '',
+          registrado_por: currentPrefect ? currentPrefect.email : 'prefectura'
+        };
+      });
+
+      if (sb) {
+        const { error } = await sb.from('asistencias').upsert(rows, { onConflict: 'fecha,matricula' });
+        if (error) {
+          showToast('Error al guardar', error.message || 'Verifica la tabla asistencias en Supabase.');
+          return;
+        }
+      }
+
+      rows.forEach(r => {
+        const idx = attendanceRecords.findIndex(x => x.fecha === r.fecha && String(x.matricula).toUpperCase() === String(r.matricula).toUpperCase());
+        if (idx >= 0) attendanceRecords[idx] = r;
+        else attendanceRecords.unshift(r);
+      });
+
+      if (!sb) {
+        try { localStorage.setItem(STORAGE_KEY_ATT, JSON.stringify(attendanceRecords)); } catch (e) {}
+      }
+
+      renderRollList();
+      showToast('Pase de lista guardado', `Se registró la asistencia de ${group} (${dateStr}).`);
+    }
+
+    function getPeriodStart(period) {
+      if (period === 'week') return todayISO(-6);
+      if (period === 'month') return todayISO(-29);
+      return todayISO(-89);
+    }
+
+    function computeStats() {
+      const period = document.getElementById('stats-period').value;
+      const groupFilter = document.getElementById('stats-group').value;
+      const q = (document.getElementById('stats-search').value || '').trim().toLowerCase();
+      const startDate = getPeriodStart(period);
+
+      const filteredRecords = attendanceRecords.filter(r =>
+        r.fecha >= startDate && (groupFilter === 'Todos' || r.grupo === groupFilter)
+      );
+
+      const byStudent = {};
+      students.filter(s => s.activo !== false && (groupFilter === 'Todos' || s.grupo === groupFilter)).forEach(s => {
+        byStudent[s.matricula] = {
+          matricula: s.matricula, alumno: s.alumno_nombre, grupo: s.grupo,
+          Presente: 0, Falta: 0, Justificada: 0, Retardo: 0
+        };
+      });
+
+      filteredRecords.forEach(r => {
+        if (!byStudent[r.matricula]) {
+          byStudent[r.matricula] = {
+            matricula: r.matricula, alumno: r.alumno, grupo: r.grupo,
+            Presente: 0, Falta: 0, Justificada: 0, Retardo: 0
+          };
+        }
+        if (byStudent[r.matricula][r.estatus] !== undefined) {
+          byStudent[r.matricula][r.estatus]++;
+        }
+      });
+
+      let rows = Object.values(byStudent).filter(r =>
+        !q || `${r.alumno} ${r.matricula} ${r.grupo}`.toLowerCase().includes(q)
+      );
+      rows.sort((a, b) => (b.Falta - a.Falta) || ((b.Falta + b.Justificada) - (a.Falta + a.Justificada)) || a.alumno.localeCompare(b.alumno));
+
+      return { filteredRecords, rows };
+    }
+
+    function renderStats() {
+      const { filteredRecords, rows } = computeStats();
+      const totalMarks = filteredRecords.length;
+      const totalPresent = filteredRecords.filter(r => r.estatus === 'Presente' || r.estatus === 'Retardo').length;
+      const totalFaltas = filteredRecords.filter(r => r.estatus === 'Falta').length;
+      const totalJust = filteredRecords.filter(r => r.estatus === 'Justificada').length;
+      const alertsCount = rows.filter(r => r.Falta >= 3).length;
+      const rate = totalMarks > 0 ? Math.round((totalPresent / totalMarks) * 100) : 100;
+
+      document.getElementById('stat-kpi-rate').textContent = `${rate}%`;
+      document.getElementById('stat-kpi-unexcused').textContent = String(totalFaltas);
+      document.getElementById('stat-kpi-justified').textContent = String(totalJust);
+      document.getElementById('stat-kpi-alerts').textContent = String(alertsCount);
+
+      const tbody = document.getElementById('stats-table-body');
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-500">Sin registros de asistencia en este periodo.</td></tr>';
+      } else {
+        tbody.innerHTML = rows.map(r => {
+          const sum = r.Presente + r.Falta + r.Justificada + r.Retardo;
+          const pct = sum > 0 ? Math.round(((r.Presente + r.Retardo) / sum) * 100) : 100;
+          const alertBadge = r.Falta >= 3
+            ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">Alerta (3+ faltas)</span>'
+            : (r.Falta >= 1 ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold">Seguimiento</span>' : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-semibold">Regular</span>');
+          return `
+            <tr class="${r.Falta >= 3 ? 'bg-rose-50/40' : ''}">
+              <td class="px-4 py-2.5 font-mono text-xs font-bold text-indigo-700">${escapeHtml(r.matricula)}</td>
+              <td class="px-4 py-2.5 font-semibold text-slate-900">${escapeHtml(r.alumno)}</td>
+              <td class="px-4 py-2.5 text-slate-600">${escapeHtml(r.grupo)}</td>
+              <td class="px-4 py-2.5 text-right font-medium text-emerald-700">${r.Presente}</td>
+              <td class="px-4 py-2.5 text-right font-bold text-rose-700">${r.Falta}</td>
+              <td class="px-4 py-2.5 text-right font-medium text-sky-700">${r.Justificada}</td>
+              <td class="px-4 py-2.5 text-right font-medium text-amber-700">${r.Retardo}</td>
+              <td class="px-4 py-2.5 text-right font-bold text-slate-800">${pct}%</td>
+              <td class="px-4 py-2.5">${alertBadge}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Gráficas Chart.js
+      if (window.Chart) {
+        const topStudents = rows.filter(r => (r.Falta + r.Justificada) > 0).slice(0, 8);
+        const ctxTop = document.getElementById('chart-top-students').getContext('2d');
+        if (chartTop) chartTop.destroy();
+        chartTop = new Chart(ctxTop, {
+          type: 'bar',
+          data: {
+            labels: topStudents.length ? topStudents.map(r => r.alumno.split(' ').slice(0, 2).join(' ')) : ['Sin faltas'],
+            datasets: [
+              { label: 'Faltas injustificadas', data: topStudents.length ? topStudents.map(r => r.Falta) : [0], backgroundColor: '#e11d48', borderRadius: 6 },
+              { label: 'Faltas justificadas', data: topStudents.length ? topStudents.map(r => r.Justificada) : [0], backgroundColor: '#0284c7', borderRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',
+            scales: { x: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } }, y: { stacked: true } }
+          }
+        });
+
+        const byDate = {};
+        filteredRecords.forEach(r => {
+          if (!byDate[r.fecha]) byDate[r.fecha] = { Falta: 0, Justificada: 0, Retardo: 0 };
+          if (byDate[r.fecha][r.estatus] !== undefined) byDate[r.fecha][r.estatus]++;
+        });
+        const dates = Object.keys(byDate).sort();
+        const ctxTrend = document.getElementById('chart-daily-trend').getContext('2d');
+        if (chartTrend) chartTrend.destroy();
+        chartTrend = new Chart(ctxTrend, {
+          type: 'bar',
+          data: {
+            labels: dates.length ? dates : [todayISO()],
+            datasets: [
+              { label: 'Faltas', data: dates.length ? dates.map(d => byDate[d].Falta) : [0], backgroundColor: '#e11d48', borderRadius: 6 },
+              { label: 'Justificadas', data: dates.length ? dates.map(d => byDate[d].Justificada) : [0], backgroundColor: '#0284c7', borderRadius: 6 },
+              { label: 'Retardos', data: dates.length ? dates.map(d => byDate[d].Retardo) : [0], backgroundColor: '#f59e0b', borderRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+          }
+        });
+      }
+    }
+
+    function showAuthenticatedUI() {
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+      document.getElementById('pref-logout-btn').classList.remove('hidden');
+      const badge = document.getElementById('pref-user-badge');
+      badge.textContent = `${currentPrefect.name || 'Prefectura'} · ${currentPrefect.role || 'prefectura'}`;
+      badge.classList.remove('hidden');
+      badge.classList.add('sm:inline-flex');
+    }
+
+    async function handleLogin(email, pass) {
+      const errEl = document.getElementById('pref-login-error');
+      errEl.classList.add('hidden');
+
+      if (sb) {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+        if (error) {
+          errEl.textContent = 'Correo o contraseña incorrectos.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const { data: prof } = await sb.from('admin_profiles').select('name, role, email').eq('user_id', data.user.id).single();
+        if (!prof) {
+          await sb.auth.signOut();
+          errEl.textContent = 'Este usuario no está registrado en admin_profiles.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        currentPrefect = prof;
+      } else {
+        if (email.toLowerCase() === 'prefectura@esgaja.edu.mx' && pass === 'Pref2026!') {
+          currentPrefect = { email, name: 'prefectura', role: 'prefectura' };
+          try { localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(currentPrefect)); } catch (e) {}
+        } else {
+          errEl.textContent = 'Usa el acceso de prueba: prefectura@esgaja.edu.mx / Pref2026!';
+          errEl.classList.remove('hidden');
+          return;
+        }
+      }
+
+      await syncAllData();
+      showAuthenticatedUI();
+      loadDraftForDay();
+      renderRollList();
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      document.getElementById('roll-date').value = todayISO();
+
+      if (sb) {
+        const { data: { session } } = await sb.auth.getSession();
+        if (session) {
+          const { data: prof } = await sb.from('admin_profiles').select('name, role, email').eq('user_id', session.user.id).single();
+          if (prof) {
+            currentPrefect = prof;
+            await syncAllData();
+            showAuthenticatedUI();
+            loadDraftForDay();
+            renderRollList();
+          }
+        }
+      } else {
+        try {
+          const savedSess = localStorage.getItem(STORAGE_KEY_SESSION);
+          if (savedSess) {
+            currentPrefect = JSON.parse(savedSess);
+            await syncAllData();
+            showAuthenticatedUI();
+            loadDraftForDay();
+            renderRollList();
+          }
+        } catch (e) {}
+      }
+
+      document.getElementById('pref-login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await handleLogin(
+          document.getElementById('pref-email').value.trim(),
+          document.getElementById('pref-password').value
+        );
+      });
+
+      const demoBtn = document.getElementById('demo-pref-fill-btn');
+      if (demoBtn) {
+        demoBtn.addEventListener('click', () => {
+          document.getElementById('pref-email').value = 'prefectura@esgaja.edu.mx';
+          document.getElementById('pref-password').value = 'Pref2026!';
+        });
+      }
+
+      document.getElementById('pref-logout-btn').addEventListener('click', async () => {
+        if (sb) await sb.auth.signOut();
+        try { localStorage.removeItem(STORAGE_KEY_SESSION); } catch (e) {}
+        currentPrefect = null;
+        document.getElementById('app-view').classList.add('hidden');
+        document.getElementById('login-view').classList.remove('hidden');
+        document.getElementById('pref-logout-btn').classList.add('hidden');
+        document.getElementById('pref-user-badge').classList.add('hidden');
+        document.getElementById('pref-user-badge').classList.remove('sm:inline-flex');
+      });
+
+      const tabPase = document.getElementById('tab-pase-btn');
+      const tabStats = document.getElementById('tab-stats-btn');
+      const secPase = document.getElementById('section-pase');
+      const secStats = document.getElementById('section-stats');
+
+      tabPase.addEventListener('click', () => {
+        secPase.classList.remove('hidden');
+        secStats.classList.add('hidden');
+        tabPase.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+        tabPase.classList.remove('text-slate-600');
+        tabStats.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+        tabStats.classList.add('text-slate-600');
+      });
+
+      tabStats.addEventListener('click', () => {
+        secStats.classList.remove('hidden');
+        secPase.classList.add('hidden');
+        tabStats.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+        tabStats.classList.remove('text-slate-600');
+        tabPase.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+        tabPase.classList.add('text-slate-600');
+        renderStats();
+      });
+
+      document.getElementById('roll-date').addEventListener('change', () => { loadDraftForDay(); renderRollList(); });
+      document.getElementById('roll-group').addEventListener('change', () => { loadDraftForDay(); renderRollList(); });
+      document.getElementById('roll-search').addEventListener('input', renderRollList);
+
+      document.getElementById('mark-all-present-btn').addEventListener('click', () => {
+        const group = document.getElementById('roll-group').value;
+        students.filter(s => s.grupo === group && s.activo !== false).forEach(s => {
+          if (!draftDayMap[s.matricula] || draftDayMap[s.matricula] === 'Presente') {
+            draftDayMap[s.matricula] = 'Presente';
+          }
+        });
+        renderRollList();
+      });
+
+      document.getElementById('save-roll-btn').addEventListener('click', saveRollCall);
+      document.getElementById('stats-period').addEventListener('change', renderStats);
+      document.getElementById('stats-group').addEventListener('change', renderStats);
+      document.getElementById('stats-search').addEventListener('input', renderStats);
+      document.getElementById('print-stats-btn').addEventListener('click', () => window.print());
+
+      document.getElementById('export-stats-csv-btn').addEventListener('click', () => {
+        const { rows } = computeStats();
+        if (rows.length === 0) {
+          showToast('Sin datos', 'No hay registros para exportar.');
+          return;
+        }
+        const headers = ['Matricula', 'Alumno', 'Grupo', 'Presentes', 'Faltas', 'Justificadas', 'Retardos', 'AsistenciaPct'];
+        const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+        const csvRows = rows.map(r => {
+          const sum = r.Presente + r.Falta + r.Justificada + r.Retardo;
+          const pct = sum > 0 ? Math.round(((r.Presente + r.Retardo) / sum) * 100) : 100;
+          return [r.matricula, r.alumno, r.grupo, r.Presente, r.Falta, r.Justificada, r.Retardo, pct + '%'].map(esc).join(',');
+        });
+        const csv = '\uFEFF' + [headers.join(','), ...csvRows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'estadisticas_asistencia_prefectura.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+
+      if (window.lucide) window.lucide.createIcons();
+    });
+
+  </script>
+</body>
+</html>
