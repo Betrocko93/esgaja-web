@@ -181,6 +181,10 @@ const ADMIN_ACCOUNTS = [
       return Boolean(admin && (admin.role || '').toLowerCase().includes('secretari'));
     }
 
+    function isPrefecturaRole(admin) {
+      return Boolean(admin && (admin.role || '').toLowerCase().includes('prefect'));
+    }
+
     function getVisibleJustificantes() {
       if (!currentAdmin) return [];
       const isSec = isSecretarioRole(currentAdmin);
@@ -331,18 +335,25 @@ const ADMIN_ACCOUNTS = [
 
       const pubNewsBtn = document.getElementById('open-publish-news-btn');
       const pubPhotoBtn = document.getElementById('open-publish-photo-btn');
+      const justBtn = document.getElementById('open-admin-justificantes-btn');
+      const alumBtn = document.getElementById('open-admin-alumnos-btn');
+      const prefBtn = document.getElementById('open-prefectura-btn');
       const justBtnLabel = document.querySelector('#open-admin-justificantes-btn span:first-of-type');
 
       if (currentAdmin) {
         const isSec = isSecretarioRole(currentAdmin);
+        const isPref = isPrefecturaRole(currentAdmin);
         bar.classList.remove('hidden');
         barUser.textContent = `${currentAdmin.name} · ${currentAdmin.role}`;
         navLabel.textContent = currentAdmin.role;
         mobLabel.textContent = `Admin: ${currentAdmin.role}`;
         document.getElementById('header-logout-btn').classList.remove('hidden');
         document.getElementById('mobile-logout-btn').classList.remove('hidden');
-        if (pubNewsBtn) pubNewsBtn.classList.toggle('hidden', isSec);
-        if (pubPhotoBtn) pubPhotoBtn.classList.toggle('hidden', isSec);
+        if (pubNewsBtn) pubNewsBtn.classList.toggle('hidden', isSec || isPref);
+        if (pubPhotoBtn) pubPhotoBtn.classList.toggle('hidden', isSec || isPref);
+        if (justBtn) justBtn.classList.toggle('hidden', isPref);
+        if (alumBtn) alumBtn.classList.toggle('hidden', isPref);
+        if (prefBtn) prefBtn.classList.toggle('hidden', !isPref);
         if (justBtnLabel) justBtnLabel.textContent = isSec ? 'Justificantes Especiales' : 'Justificantes';
       } else {
         bar.classList.add('hidden');
