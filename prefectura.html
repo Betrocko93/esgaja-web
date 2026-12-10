@@ -85,6 +85,10 @@
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
           <span id="sync-status-text">Listo</span>
         </span>
+        <button id="refresh-sync-btn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white hover:bg-slate-100 border border-slate-200 font-semibold text-slate-700 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          Actualizar
+        </button>
       </div>
     </div>
 
@@ -305,7 +309,10 @@
     function todayISO(offsetDays = 0) {
       const d = new Date();
       d.setDate(d.getDate() + offsetDays);
-      return d.toISOString().slice(0, 10);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
     }
 
     function normalizeGroup(g) {
@@ -399,13 +406,14 @@
       const notes = j.notas || '';
       const m = notes.match(/^\[Del (\d{4}-\d{2}-\d{2}) al (\d{4}-\d{2}-\d{2})/);
       if (m) return { start: m[1], end: m[2], special: true };
-      const f = j.fechaFalta || j.fecha_falta || '';
+      const f = String(j.fechaFalta || j.fecha_falta || '').slice(0, 10);
       return { start: f, end: f, special: false };
     }
 
     function getJustificanteForStudentDate(matricula, dateStr) {
+      const targetMat = String(matricula || '').trim().toUpperCase();
       return justificantes.find(j => {
-        if (String(j.matricula).toUpperCase() !== String(matricula).toUpperCase()) return false;
+        if (String(j.matricula || '').trim().toUpperCase() !== targetMat) return false;
         if (j.estado === 'Rechazado') return false;
         const r = parseJustRange(j);
         return r.start && dateStr >= r.start && dateStr <= (r.end || r.start);
@@ -427,14 +435,16 @@
           } else if (aRes.data) {
             students = aRes.data;
           }
-          if (jRes.data) {
+          if (jRes.error) {
+            showToast('Error al leer justificantes', jRes.error.message || 'Revisa permisos de justificantes.');
+          } else if (jRes.data) {
             justificantes = jRes.data.map(r => ({
               id: r.id, folio: r.folio, matricula: r.matricula, alumno: r.alumno,
               grupo: r.grupo, fechaFalta: r.fecha_falta, motivo: r.motivo, notas: r.notas, estado: r.estado
             }));
           }
           if (attRes.data) attendanceRecords = attRes.data;
-          statusTxt.textContent = `Conectado (${students.length} alumnos)`;
+          statusTxt.textContent = `Conectado (${students.length} alumnos · ${justificantes.length} justif.)`;
         } catch (err) {
           console.error(err);
           statusTxt.textContent = 'Error de conexión';
@@ -491,8 +501,6 @@
         const just = getJustificanteForStudentDate(s.matricula, dateStr);
         if (existing) {
           draftDayMap[s.matricula] = existing.estatus;
-        } else if (just) {
-          draftDayMap[s.matricula] = 'Justificada';
         } else {
           draftDayMap[s.matricula] = 'Falta';
         }
@@ -550,6 +558,7 @@
       list.innerHTML = filtered.map((s, idx) => {
         const currentSt = draftDayMap[s.matricula] || 'Falta';
         const isPresent = currentSt === 'Presente';
+        const isJustConfirmed = currentSt === 'Justificada';
         const isLate = currentSt === 'Retardo';
         const just = getJustificanteForStudentDate(s.matricula, dateStr);
         const alreadySaved = attendanceRecords.some(r => r.fecha === dateStr && String(r.matricula).toUpperCase() === String(s.matricula).toUpperCase());
@@ -577,11 +586,21 @@
               ` : ''}
             </div>
 
-            <div class="flex items-center gap-2.5 pl-8 sm:pl-0 shrink-0">
-              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border cursor-pointer select-none text-xs font-semibold transition ${isPresent ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}">
-                <input type="checkbox" data-check-present="${escapeHtml(s.matricula)}" ${isPresent ? 'checked' : ''} class="w-4 h-4 accent-emerald-600 rounded cursor-pointer" />
-                <span>${isPresent ? 'Asistió' : (just && !isLate ? 'Justificado' : 'Asistió')}</span>
-              </label>
+            <div class="flex flex-wrap items-center gap-2 pl-8 sm:pl-0 shrink-0">
+              ${just ? `
+                <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border cursor-pointer select-none text-xs font-semibold transition ${isJustConfirmed ? 'bg-sky-600 text-white border-sky-600' : 'bg-white text-sky-800 border-sky-300 hover:bg-sky-50'}">
+                  <input type="checkbox" data-confirm-just="${escapeHtml(s.matricula)}" ${isJustConfirmed ? 'checked' : ''} class="w-4 h-4 accent-sky-600 rounded cursor-pointer" />
+                  <span>${isJustConfirmed ? 'Justificado confirmado' : 'Confirmar justificado'}</span>
+                </label>
+                <button type="button" data-toggle-present="${escapeHtml(s.matricula)}" class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition ${isPresent ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-300 hover:bg-emerald-50'}">
+                  Sí asistió
+                </button>
+              ` : `
+                <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border cursor-pointer select-none text-xs font-semibold transition ${isPresent ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}">
+                  <input type="checkbox" data-check-present="${escapeHtml(s.matricula)}" ${isPresent ? 'checked' : ''} class="w-4 h-4 accent-emerald-600 rounded cursor-pointer" />
+                  <span>Asistió</span>
+                </label>
+              `}
 
               <button type="button" data-toggle-late="${escapeHtml(s.matricula)}" class="px-3 py-1.5 rounded-xl border text-xs font-semibold transition ${isLate ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'}">
                 Retardo
@@ -594,12 +613,23 @@
       list.querySelectorAll('[data-check-present]').forEach(cb => {
         cb.addEventListener('change', () => {
           const mat = cb.getAttribute('data-check-present');
-          const just = getJustificanteForStudentDate(mat, dateStr);
-          if (cb.checked) {
-            draftDayMap[mat] = 'Presente';
-          } else {
-            draftDayMap[mat] = just ? 'Justificada' : 'Falta';
-          }
+          draftDayMap[mat] = cb.checked ? 'Presente' : 'Falta';
+          renderRollList();
+        });
+      });
+
+      list.querySelectorAll('[data-confirm-just]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const mat = cb.getAttribute('data-confirm-just');
+          draftDayMap[mat] = cb.checked ? 'Justificada' : 'Falta';
+          renderRollList();
+        });
+      });
+
+      list.querySelectorAll('[data-toggle-present]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mat = btn.getAttribute('data-toggle-present');
+          draftDayMap[mat] = draftDayMap[mat] === 'Presente' ? 'Falta' : 'Presente';
           renderRollList();
         });
       });
@@ -874,8 +904,7 @@
         const dateStr = document.getElementById('roll-date').value;
         const group = document.getElementById('roll-group').value;
         getStudentsForGroup(group).forEach(s => {
-          const just = getJustificanteForStudentDate(s.matricula, dateStr);
-          draftDayMap[s.matricula] = just ? 'Justificada' : 'Falta';
+          draftDayMap[s.matricula] = 'Falta';
         });
         renderRollList();
       });
@@ -910,6 +939,20 @@
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
+      });
+
+      document.getElementById('refresh-sync-btn').addEventListener('click', async () => {
+        await syncAllData();
+        loadDraftForDay();
+        renderRollList();
+        showToast('Actualizado', 'Se sincronizaron alumnos y justificantes recientes.');
+      });
+
+      window.addEventListener('focus', async () => {
+        if (!currentPrefect || !sb) return;
+        await syncAllData();
+        loadDraftForDay();
+        renderRollList();
       });
 
       if (window.lucide) window.lucide.createIcons();
