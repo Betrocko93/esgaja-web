@@ -351,7 +351,7 @@ const ADMIN_ACCOUNTS = [
         document.getElementById('mobile-logout-btn').classList.remove('hidden');
         if (pubNewsBtn) pubNewsBtn.classList.toggle('hidden', isSec || isPref);
         if (pubPhotoBtn) pubPhotoBtn.classList.toggle('hidden', isSec || isPref);
-        if (justBtn) justBtn.classList.toggle('hidden', isPref);
+        if (justBtn) justBtn.classList.remove('hidden');
         if (alumBtn) alumBtn.classList.toggle('hidden', isPref);
         if (prefBtn) prefBtn.classList.toggle('hidden', !isPref);
         if (justBtnLabel) justBtnLabel.textContent = isSec ? 'Justificantes Especiales' : 'Justificantes';
