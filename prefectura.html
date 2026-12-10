@@ -37,10 +37,6 @@
       <div class="flex items-center gap-2 shrink-0">
         <a href="index.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">Volver al inicio</a>
         <span id="pref-user-badge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200"></span>
-        <button id="pref-logout-btn" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">
-          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-          <span class="hidden sm:inline">Cerrar sesión</span>
-        </button>
       </div>
     </div>
   </header>
@@ -54,35 +50,17 @@
     </div>
   </div>
 
-  <!-- Vista de Inicio de Sesión -->
-  <main id="login-view" class="flex-1 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-xl border border-slate-200">
-      <div class="flex items-center gap-3 mb-5">
-        <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-          <i data-lucide="shield-check" class="w-6 h-6"></i>
-        </div>
-        <div>
-          <h1 class="text-lg font-bold text-slate-900">Acceso de Prefectura</h1>
-          <p class="text-xs text-slate-500">Inicia sesión para pasar lista y consultar estadísticas.</p>
-        </div>
+  <!-- Aviso si no hay sesión activa en la página principal -->
+  <main id="no-session-view" class="hidden flex-1 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 text-center space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+        <i data-lucide="lock" class="w-6 h-6"></i>
       </div>
-
-      <form id="pref-login-form" class="space-y-3.5">
-        <div>
-          <label for="pref-email" class="block text-xs font-semibold text-slate-700 mb-1">Correo institucional</label>
-          <input id="pref-email" type="email" required placeholder="prefectura@esgaja.edu.mx" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-        <div>
-          <label for="pref-password" class="block text-xs font-semibold text-slate-700 mb-1">Contraseña</label>
-          <input id="pref-password" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-        <p id="pref-login-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
-        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition shadow-sm">
-          Entrar al Pase de Lista
-        </button>
-      </form>
-
-      
+      <div>
+        <h1 class="text-lg font-bold text-slate-900">Sesión de Prefectura requerida</h1>
+        <p class="text-xs sm:text-sm text-slate-600 mt-1">Inicia sesión primero en la página principal con tu cuenta de <strong>Prefectura</strong> y luego presiona el botón <strong>Pase de Lista</strong>.</p>
+      </div>
+      <a href="index.html" class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">Ir a iniciar sesión en Inicio</a>
     </div>
   </main>
 
@@ -134,8 +112,11 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button id="mark-all-present-btn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
-            Marcar resto Presente
+          <button id="mark-all-present-btn" type="button" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition">
+            Palomear todos
+          </button>
+          <button id="unmark-all-btn" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+            Desmarcar
           </button>
           <button id="save-roll-btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
             <i data-lucide="save" class="w-4 h-4"></i>
@@ -151,7 +132,7 @@
           <p id="kpi-roll-total" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</p>
         </div>
         <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
-          <p class="text-[11px] font-semibold text-emerald-800 uppercase">Presentes</p>
+          <p class="text-[11px] font-semibold text-emerald-800 uppercase">Asistieron</p>
           <p id="kpi-roll-present" class="text-2xl font-extrabold text-emerald-900 mt-0.5">0</p>
         </div>
         <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
@@ -159,7 +140,7 @@
           <p id="kpi-roll-absent" class="text-2xl font-extrabold text-rose-900 mt-0.5">0</p>
         </div>
         <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200">
-          <p class="text-[11px] font-semibold text-sky-800 uppercase">Justificadas</p>
+          <p class="text-[11px] font-semibold text-sky-800 uppercase">Justificados</p>
           <p id="kpi-roll-justified" class="text-2xl font-extrabold text-sky-900 mt-0.5">0</p>
         </div>
         <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 col-span-2 sm:col-span-1">
@@ -178,7 +159,13 @@
       </div>
 
       <!-- Lista de Alumnos -->
-      <div id="roll-list" class="space-y-2.5"></div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-[11px] font-bold uppercase text-slate-500">
+          <span>Alumno</span>
+          <span class="pr-2">Palomear asistencia / Retardo</span>
+        </div>
+        <div id="roll-list" class="divide-y divide-slate-100"></div>
+      </div>
     </section>
 
     <!-- SECCIÓN 2: GRÁFICAS Y ESTADÍSTICAS -->
@@ -273,7 +260,7 @@
                 <th class="px-4 py-3">Matrícula</th>
                 <th class="px-4 py-3">Alumno</th>
                 <th class="px-4 py-3">Grupo</th>
-                <th class="px-4 py-3 text-right">Presente</th>
+                <th class="px-4 py-3 text-right">Asistió</th>
                 <th class="px-4 py-3 text-right">Faltas</th>
                 <th class="px-4 py-3 text-right">Justificadas</th>
                 <th class="px-4 py-3 text-right">Retardos</th>
@@ -299,7 +286,6 @@
     const sb = isSupabaseReady ? window.supabase.createClient(supaCfg.url, supaCfg.anonKey) : null;
 
     const STORAGE_KEY_ATT = 'esgaja_prefectura_attendance_v1';
-    const STORAGE_KEY_SESSION = 'esgaja_prefectura_session_v1';
 
     let currentPrefect = null;
     let students = [];
@@ -313,6 +299,10 @@
       const d = new Date();
       d.setDate(d.getDate() + offsetDays);
       return d.toISOString().slice(0, 10);
+    }
+
+    function normalizeGroup(g) {
+      return String(g || '').toUpperCase().replace(/\s+/g, '');
     }
 
     function escapeHtml(str) {
@@ -335,14 +325,38 @@
 
     function buildDemoData() {
       const demoStudents = [
-        { matricula: 'ALUM-24-001', alumno_nombre: 'Jose Brijido Arteaga Simon', grupo: '3° A', tutor_nombre: 'Tutor de Jose Brijido', activo: true },
-        { matricula: 'ALUM-24-002', alumno_nombre: 'Felipe Barragan Barrera', grupo: '3° A', tutor_nombre: 'Tutor de Felipe', activo: true },
-        { matricula: 'ALUM-24-003', alumno_nombre: 'Georgina Mayrim Casas Moreno', grupo: '3° A', tutor_nombre: 'Tutor de Georgina', activo: true },
-        { matricula: 'ALUM-24-004', alumno_nombre: 'Lesly Aylin Castañeda Hernandez', grupo: '3° A', tutor_nombre: 'Tutor de Lesly', activo: true },
-        { matricula: 'ALUM-24-005', alumno_nombre: 'Arely Janet de la Rosa Medellin', grupo: '3° A', tutor_nombre: 'Tutor de Arely', activo: true },
-        { matricula: 'ALUM-24-006', alumno_nombre: 'Kimberly Amairani Dominguez Diaz', grupo: '3° A', tutor_nombre: 'Tutor de Kimberly', activo: true },
-        { matricula: 'ALUM-24-007', alumno_nombre: 'Bryan Gael Flores Sanchez', grupo: '3° A', tutor_nombre: 'Tutor de Bryan', activo: true },
-        { matricula: 'ALUM-24-008', alumno_nombre: 'Katie Garcia Jacobo', grupo: '3° A', tutor_nombre: 'Tutor de Katie', activo: true }
+        { matricula: 'ALUM-24-001', alumno_nombre: 'Jose Brijido Arteaga Simon', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-002', alumno_nombre: 'Felipe Barragan Barrera', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-003', alumno_nombre: 'Georgina Mayrim Casas Moreno', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-004', alumno_nombre: 'Lesly Aylin Castañeda Hernandez', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-005', alumno_nombre: 'Arely Janet de la Rosa Medellin', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-006', alumno_nombre: 'Kimberly Amairani Dominguez Diaz', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-007', alumno_nombre: 'Bryan Gael Flores Sanchez', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-008', alumno_nombre: 'Katie Garcia Jacobo', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-009', alumno_nombre: 'Camila Garza Gonzalez', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-010', alumno_nombre: 'Gilberto Gonzalez Antuna', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-011', alumno_nombre: 'Angeline Suley Gonzalez Ipiña', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-012', alumno_nombre: 'Maria Guadalupe Gutierrez Pazos', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-013', alumno_nombre: 'Julieta Aimee Hernandez Salinas', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-014', alumno_nombre: 'Regina Lara Lopez', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-015', alumno_nombre: 'Roxana Yamileth Lemus Perez', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-016', alumno_nombre: 'Andres Manuel Lopez Abundiz', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-017', alumno_nombre: 'Angel Lopez Simeon', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-018', alumno_nombre: 'Xiomara Abigail Luna Sandoval', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-019', alumno_nombre: 'Yeratzy Mairim Martinez Gonzalez', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-020', alumno_nombre: 'Genesis Guadalupe Martinez Hernandez', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-021', alumno_nombre: 'Jaciel Abiel Mateos Franco', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-022', alumno_nombre: 'Kenedith Anali Nacianceno Martinez', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-023', alumno_nombre: 'Cesar Tadeo Niño Segura', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-024', alumno_nombre: 'Nazareth Arisay Perez Alonso', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-025', alumno_nombre: 'Angel Jesus Ramirez Martinez', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-026', alumno_nombre: 'Alexa Daleth Resendez Martinez', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-027', alumno_nombre: 'Luis Miguel Rodriguez Rivera', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-028', alumno_nombre: 'Juan Manuel Rostro Herrera', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-029', alumno_nombre: 'Kendra Yael Sanchez Martinez', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-030', alumno_nombre: 'Ismael Santiago Rincon', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-031', alumno_nombre: 'Orev Fabian Torres Lopez', grupo: '3° A', activo: true },
+        { matricula: 'ALUM-24-032', alumno_nombre: 'Sara Abigail Victoril Suarez', grupo: '3° A', activo: true }
       ];
       const t0 = todayISO(0);
       const t1 = todayISO(-1);
@@ -401,7 +415,11 @@
             sb.from('justificantes').select('*').order('created_at', { ascending: false }),
             sb.from('asistencias').select('*').order('fecha', { ascending: false })
           ]);
-          if (aRes.data) students = aRes.data;
+          if (aRes.error) {
+            showToast('Permiso pendiente en Supabase', 'Ejecuta las políticas RLS de tutores_alumnos para ver las listas.');
+          } else if (aRes.data) {
+            students = aRes.data;
+          }
           if (jRes.data) {
             justificantes = jRes.data.map(r => ({
               id: r.id, folio: r.folio, matricula: r.matricula, alumno: r.alumno,
@@ -409,7 +427,7 @@
             }));
           }
           if (attRes.data) attendanceRecords = attRes.data;
-          statusTxt.textContent = 'Conectado a Supabase';
+          statusTxt.textContent = `Conectado (${students.length} alumnos)`;
         } catch (err) {
           console.error(err);
           statusTxt.textContent = 'Error de conexión';
@@ -424,15 +442,20 @@
         } catch (e) {
           attendanceRecords = demo.demoAtt;
         }
-        statusTxt.textContent = 'Modo demostración';
+        statusTxt.textContent = 'Vista previa (3° A)';
       }
+    }
+
+    function getStudentsForGroup(group) {
+      const target = normalizeGroup(group);
+      return students.filter(s => normalizeGroup(s.grupo) === target && s.activo !== false);
     }
 
     function loadDraftForDay() {
       const dateStr = document.getElementById('roll-date').value;
       const group = document.getElementById('roll-group').value;
       draftDayMap = {};
-      const groupStudents = students.filter(s => s.grupo === group && s.activo !== false);
+      const groupStudents = getStudentsForGroup(group);
       groupStudents.forEach(s => {
         const existing = attendanceRecords.find(r => r.fecha === dateStr && String(r.matricula).toUpperCase() === String(s.matricula).toUpperCase());
         const just = getJustificanteForStudentDate(s.matricula, dateStr);
@@ -441,7 +464,7 @@
         } else if (just) {
           draftDayMap[s.matricula] = 'Justificada';
         } else {
-          draftDayMap[s.matricula] = 'Presente';
+          draftDayMap[s.matricula] = 'Falta';
         }
       });
     }
@@ -449,7 +472,7 @@
     function updateRollKPIs(groupStudents) {
       let present = 0, absent = 0, justified = 0, late = 0;
       groupStudents.forEach(s => {
-        const st = draftDayMap[s.matricula] || 'Presente';
+        const st = draftDayMap[s.matricula] || 'Falta';
         if (st === 'Presente') present++;
         else if (st === 'Falta') absent++;
         else if (st === 'Justificada') justified++;
@@ -467,10 +490,9 @@
       const group = document.getElementById('roll-group').value;
       const query = (document.getElementById('roll-search').value || '').trim().toLowerCase();
 
-      const groupStudents = students.filter(s => s.grupo === group && s.activo !== false);
+      const groupStudents = getStudentsForGroup(group);
       updateRollKPIs(groupStudents);
 
-      // Banner de justificantes detectados
       const justMatches = groupStudents
         .map(s => ({ s, j: getJustificanteForStudentDate(s.matricula, dateStr) }))
         .filter(x => x.j !== null);
@@ -491,63 +513,76 @@
 
       const list = document.getElementById('roll-list');
       if (filtered.length === 0) {
-        list.innerHTML = `<div class="p-8 text-center bg-white rounded-2xl border border-slate-200 text-sm text-slate-500">No hay alumnos registrados en ${escapeHtml(group)} con ese filtro.</div>`;
+        list.innerHTML = `<div class="p-8 text-center text-sm text-slate-500">No hay alumnos cargados en ${escapeHtml(group)} con ese filtro.</div>`;
         return;
       }
 
-      const statuses = [
-        { val: 'Presente', label: 'Presente', activeCls: 'bg-emerald-600 text-white border-emerald-600' },
-        { val: 'Falta', label: 'Falta', activeCls: 'bg-rose-600 text-white border-rose-600' },
-        { val: 'Justificada', label: 'Justificada', activeCls: 'bg-sky-600 text-white border-sky-600' },
-        { val: 'Retardo', label: 'Retardo', activeCls: 'bg-amber-500 text-white border-amber-500' }
-      ];
-
       list.innerHTML = filtered.map((s, idx) => {
-        const currentSt = draftDayMap[s.matricula] || 'Presente';
+        const currentSt = draftDayMap[s.matricula] || 'Falta';
+        const isPresent = currentSt === 'Presente';
+        const isLate = currentSt === 'Retardo';
         const just = getJustificanteForStudentDate(s.matricula, dateStr);
         const alreadySaved = attendanceRecords.some(r => r.fecha === dateStr && String(r.matricula).toUpperCase() === String(s.matricula).toUpperCase());
-        const conflictPresent = just && currentSt === 'Presente';
+        const conflictPresent = just && (isPresent || isLate);
 
         return `
-          <div class="bg-white rounded-2xl p-3.5 sm:p-4 border ${just ? 'border-sky-300 bg-sky-50/30' : 'border-slate-200'} flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div class="space-y-1 min-w-0">
+          <div class="px-4 py-3 ${just ? 'bg-sky-50/50' : 'hover:bg-slate-50/70'} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition">
+            <div class="space-y-0.5 min-w-0">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-bold text-slate-400 w-6">#${idx + 1}</span>
-                <span class="font-mono text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md">${escapeHtml(s.matricula)}</span>
-                <span class="font-bold text-slate-900 text-sm">${escapeHtml(s.alumno_nombre)}</span>
+                <span class="text-xs font-bold text-slate-400 w-6">${idx + 1}.</span>
+                <span class="font-mono text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md">${escapeHtml(s.matricula)}</span>
+                <span class="font-semibold text-slate-900 text-sm">${escapeHtml(s.alumno_nombre)}</span>
+                ${just ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200 text-[11px] font-bold">Justificado (${escapeHtml(just.estado)})</span>` : ''}
                 ${alreadySaved ? '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">Guardado</span>' : ''}
               </div>
               ${just ? `
-                <p class="text-xs text-sky-900 pl-8">
-                  <span class="inline-flex items-center gap-1 font-semibold text-sky-700">Justificante ${escapeHtml(just.folio)} (${escapeHtml(just.estado)}):</span>
-                  ${escapeHtml(just.motivo)}
+                <p class="text-[11px] text-sky-800 pl-8">
+                  Folio ${escapeHtml(just.folio)} · ${escapeHtml(just.motivo)}
                 </p>
               ` : ''}
               ${conflictPresent ? `
                 <p class="text-[11px] font-semibold text-amber-700 pl-8">
-                  Aviso: tiene justificante registrado para hoy, pero está marcado como Presente en el salón.
+                  Aviso: tiene justificante registrado para hoy, pero está marcado en el salón.
                 </p>
               ` : ''}
             </div>
 
-            <div class="flex flex-wrap items-center gap-1.5 pl-8 md:pl-0 shrink-0">
-              ${statuses.map(opt => {
-                const isSelected = currentSt === opt.val;
-                const cls = isSelected
-                  ? opt.activeCls
-                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50';
-                return `<button type="button" data-roll-mat="${escapeHtml(s.matricula)}" data-roll-val="${opt.val}" class="px-3 py-1.5 rounded-xl border text-xs font-semibold transition ${cls}">${opt.label}</button>`;
-              }).join('')}
+            <div class="flex items-center gap-2.5 pl-8 sm:pl-0 shrink-0">
+              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border cursor-pointer select-none text-xs font-semibold transition ${isPresent ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}">
+                <input type="checkbox" data-check-present="${escapeHtml(s.matricula)}" ${isPresent ? 'checked' : ''} class="w-4 h-4 accent-emerald-600 rounded cursor-pointer" />
+                <span>${isPresent ? 'Asistió' : (just && !isLate ? 'Justificado' : 'Asistió')}</span>
+              </label>
+
+              <button type="button" data-toggle-late="${escapeHtml(s.matricula)}" class="px-3 py-1.5 rounded-xl border text-xs font-semibold transition ${isLate ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'}">
+                Retardo
+              </button>
             </div>
           </div>
         `;
       }).join('');
 
-      list.querySelectorAll('[data-roll-mat]').forEach(btn => {
+      list.querySelectorAll('[data-check-present]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const mat = cb.getAttribute('data-check-present');
+          const just = getJustificanteForStudentDate(mat, dateStr);
+          if (cb.checked) {
+            draftDayMap[mat] = 'Presente';
+          } else {
+            draftDayMap[mat] = just ? 'Justificada' : 'Falta';
+          }
+          renderRollList();
+        });
+      });
+
+      list.querySelectorAll('[data-toggle-late]').forEach(btn => {
         btn.addEventListener('click', () => {
-          const mat = btn.getAttribute('data-roll-mat');
-          const val = btn.getAttribute('data-roll-val');
-          draftDayMap[mat] = val;
+          const mat = btn.getAttribute('data-toggle-late');
+          const just = getJustificanteForStudentDate(mat, dateStr);
+          if (draftDayMap[mat] === 'Retardo') {
+            draftDayMap[mat] = just ? 'Justificada' : 'Falta';
+          } else {
+            draftDayMap[mat] = 'Retardo';
+          }
           renderRollList();
         });
       });
@@ -556,7 +591,7 @@
     async function saveRollCall() {
       const dateStr = document.getElementById('roll-date').value;
       const group = document.getElementById('roll-group').value;
-      const groupStudents = students.filter(s => s.grupo === group && s.activo !== false);
+      const groupStudents = getStudentsForGroup(group);
       if (groupStudents.length === 0) {
         showToast('Sin alumnos', `No hay alumnos activos en ${group}.`);
         return;
@@ -569,7 +604,7 @@
           matricula: s.matricula,
           alumno: s.alumno_nombre,
           grupo: s.grupo,
-          estatus: draftDayMap[s.matricula] || 'Presente',
+          estatus: draftDayMap[s.matricula] || (just ? 'Justificada' : 'Falta'),
           tiene_justificante: Boolean(just),
           folio_justificante: just ? just.folio : '',
           registrado_por: currentPrefect ? currentPrefect.email : 'prefectura'
@@ -609,13 +644,14 @@
       const groupFilter = document.getElementById('stats-group').value;
       const q = (document.getElementById('stats-search').value || '').trim().toLowerCase();
       const startDate = getPeriodStart(period);
+      const targetGroup = normalizeGroup(groupFilter);
 
       const filteredRecords = attendanceRecords.filter(r =>
-        r.fecha >= startDate && (groupFilter === 'Todos' || r.grupo === groupFilter)
+        r.fecha >= startDate && (groupFilter === 'Todos' || normalizeGroup(r.grupo) === targetGroup)
       );
 
       const byStudent = {};
-      students.filter(s => s.activo !== false && (groupFilter === 'Todos' || s.grupo === groupFilter)).forEach(s => {
+      students.filter(s => s.activo !== false && (groupFilter === 'Todos' || normalizeGroup(s.grupo) === targetGroup)).forEach(s => {
         byStudent[s.matricula] = {
           matricula: s.matricula, alumno: s.alumno_nombre, grupo: s.grupo,
           Presente: 0, Falta: 0, Justificada: 0, Retardo: 0
@@ -682,7 +718,6 @@
         }).join('');
       }
 
-      // Gráficas Chart.js
       if (window.Chart) {
         const topStudents = rows.filter(r => (r.Falta + r.Justificada) > 0).slice(0, 8);
         const ctxTop = document.getElementById('chart-top-students').getContext('2d');
@@ -732,49 +767,12 @@
     }
 
     function showAuthenticatedUI() {
-      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('no-session-view').classList.add('hidden');
       document.getElementById('app-view').classList.remove('hidden');
-      document.getElementById('pref-logout-btn').classList.remove('hidden');
       const badge = document.getElementById('pref-user-badge');
       badge.textContent = `${currentPrefect.name || 'Prefectura'} · ${currentPrefect.role || 'prefectura'}`;
       badge.classList.remove('hidden');
       badge.classList.add('sm:inline-flex');
-    }
-
-    async function handleLogin(email, pass) {
-      const errEl = document.getElementById('pref-login-error');
-      errEl.classList.add('hidden');
-
-      if (sb) {
-        const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
-        if (error) {
-          errEl.textContent = 'Correo o contraseña incorrectos.';
-          errEl.classList.remove('hidden');
-          return;
-        }
-        const { data: prof } = await sb.from('admin_profiles').select('name, role, email').eq('user_id', data.user.id).single();
-        if (!prof) {
-          await sb.auth.signOut();
-          errEl.textContent = 'Este usuario no está registrado en admin_profiles.';
-          errEl.classList.remove('hidden');
-          return;
-        }
-        currentPrefect = prof;
-      } else {
-        if (email.toLowerCase() === 'prefectura@esgaja.edu.mx' && pass === 'Pref2026!') {
-          currentPrefect = { email, name: 'prefectura', role: 'prefectura' };
-          try { localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(currentPrefect)); } catch (e) {}
-        } else {
-          errEl.textContent = 'Usa el acceso de prueba: prefectura@esgaja.edu.mx / Pref2026!';
-          errEl.classList.remove('hidden');
-          return;
-        }
-      }
-
-      await syncAllData();
-      showAuthenticatedUI();
-      loadDraftForDay();
-      renderRollList();
     }
 
     document.addEventListener('DOMContentLoaded', async () => {
@@ -790,47 +788,19 @@
             showAuthenticatedUI();
             loadDraftForDay();
             renderRollList();
+          } else {
+            document.getElementById('no-session-view').classList.remove('hidden');
           }
+        } else {
+          document.getElementById('no-session-view').classList.remove('hidden');
         }
       } else {
-        try {
-          const savedSess = localStorage.getItem(STORAGE_KEY_SESSION);
-          if (savedSess) {
-            currentPrefect = JSON.parse(savedSess);
-            await syncAllData();
-            showAuthenticatedUI();
-            loadDraftForDay();
-            renderRollList();
-          }
-        } catch (e) {}
+        currentPrefect = { email: 'prefectura@esgaja.edu.mx', name: 'prefectura', role: 'prefectura' };
+        await syncAllData();
+        showAuthenticatedUI();
+        loadDraftForDay();
+        renderRollList();
       }
-
-      document.getElementById('pref-login-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        await handleLogin(
-          document.getElementById('pref-email').value.trim(),
-          document.getElementById('pref-password').value
-        );
-      });
-
-      const demoBtn = document.getElementById('demo-pref-fill-btn');
-      if (demoBtn) {
-        demoBtn.addEventListener('click', () => {
-          document.getElementById('pref-email').value = 'prefectura@esgaja.edu.mx';
-          document.getElementById('pref-password').value = 'Pref2026!';
-        });
-      }
-
-      document.getElementById('pref-logout-btn').addEventListener('click', async () => {
-        if (sb) await sb.auth.signOut();
-        try { localStorage.removeItem(STORAGE_KEY_SESSION); } catch (e) {}
-        currentPrefect = null;
-        document.getElementById('app-view').classList.add('hidden');
-        document.getElementById('login-view').classList.remove('hidden');
-        document.getElementById('pref-logout-btn').classList.add('hidden');
-        document.getElementById('pref-user-badge').classList.add('hidden');
-        document.getElementById('pref-user-badge').classList.remove('sm:inline-flex');
-      });
 
       const tabPase = document.getElementById('tab-pase-btn');
       const tabStats = document.getElementById('tab-stats-btn');
@@ -861,11 +831,21 @@
       document.getElementById('roll-search').addEventListener('input', renderRollList);
 
       document.getElementById('mark-all-present-btn').addEventListener('click', () => {
+        const dateStr = document.getElementById('roll-date').value;
         const group = document.getElementById('roll-group').value;
-        students.filter(s => s.grupo === group && s.activo !== false).forEach(s => {
-          if (!draftDayMap[s.matricula] || draftDayMap[s.matricula] === 'Presente') {
-            draftDayMap[s.matricula] = 'Presente';
-          }
+        getStudentsForGroup(group).forEach(s => {
+          const just = getJustificanteForStudentDate(s.matricula, dateStr);
+          if (!just) draftDayMap[s.matricula] = 'Presente';
+        });
+        renderRollList();
+      });
+
+      document.getElementById('unmark-all-btn').addEventListener('click', () => {
+        const dateStr = document.getElementById('roll-date').value;
+        const group = document.getElementById('roll-group').value;
+        getStudentsForGroup(group).forEach(s => {
+          const just = getJustificanteForStudentDate(s.matricula, dateStr);
+          draftDayMap[s.matricula] = just ? 'Justificada' : 'Falta';
         });
         renderRollList();
       });
@@ -882,7 +862,7 @@
           showToast('Sin datos', 'No hay registros para exportar.');
           return;
         }
-        const headers = ['Matricula', 'Alumno', 'Grupo', 'Presentes', 'Faltas', 'Justificadas', 'Retardos', 'AsistenciaPct'];
+        const headers = ['Matricula', 'Alumno', 'Grupo', 'Asistio', 'Faltas', 'Justificadas', 'Retardos', 'AsistenciaPct'];
         const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
         const csvRows = rows.map(r => {
           const sum = r.Presente + r.Falta + r.Justificada + r.Retardo;
